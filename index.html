@@ -207,6 +207,12 @@ main{padding-bottom:96px}
   <h2 class="h2" id="fz-h">Visits to the buy zone</h2>
   <p class="sub" id="fz-s"></p>
   <table class="rank" id="fz-t"></table>
+  <h2 class="h2">Fundamentals vs peers</h2>
+  <p class="sub" id="ff-s">How FLY's size and price compare with similar space companies.</p>
+  <div class="sg" id="ff-g" style="margin-top:10px"></div>
+  <div id="ff-b" style="margin-top:14px"></div>
+  <table class="rank" id="ff-t"></table>
+  <div id="ff-n"></div>
   <h2 class="h2">Signal v6</h2>
   <p class="sub">The risk-appetite score from the FLY research (bitcoin trend, fear gauge, closing strength, jump skew). Above +0.30 is STRONG, below &minus;0.30 WEAK. Recomputed here from daily data.</p>
   <div class="card" id="fv-c"></div>
@@ -234,7 +240,7 @@ main{padding-bottom:96px}
 .simf input,.simf select{display:block;width:100%;margin-top:4px;height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:16px}
 .sbar{position:relative;height:10px;border-radius:5px;background:var(--pan);margin-top:4px}.sbar i{position:absolute;top:0;height:10px;border-radius:5px}.sbar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mut)}
 .inp{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:13px;padding:6px 0}
-.hm{display:grid;gap:2px;margin-top:10px;font-size:10px}.hm b{font-weight:600;color:var(--mut);text-align:center;align-self:center}.hm button{height:22px;border-radius:3px;padding:0}.hm button.on{outline:2px solid var(--ink);outline-offset:-1px}
+#ff-b .track::before{display:none}.hm{display:grid;gap:2px;margin-top:10px;font-size:10px}.hm b{font-weight:600;color:var(--mut);text-align:center;align-self:center}.hm button{height:22px;border-radius:3px;padding:0}.hm button.on{outline:2px solid var(--ink);outline-offset:-1px}
 .st{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;color:#fff}.st.g{background:var(--up)}.st.r{background:var(--dn)}.st.n{background:var(--mut)}
 </style>
 
@@ -822,6 +828,7 @@ function renderFly(){
   $('fz-h').textContent=`Visits to $${px(b)} and below`;
   $('fz-s').innerHTML=zv.length?`FLY has dipped to your buy level ${zv.length} time${zv.length>1?'s':''} after at least a week above it. ${x?`The low stayed above your $${px(x)} stop within 20 days in ${held} of ${zv.length}.`:''} Returns are measured from $${px(b)}.`:'FLY has not traded at this level since listing.';
   $('fz-t').innerHTML=zv.length?`<thead><tr><th>Date</th><th>Low</th><th>Lowest 20d</th><th>+10 days</th><th>+20 days</th><th>Best 40d</th></tr></thead><tbody>${zv.map(z=>`<tr><td class="num">${fmtD(z.d)} ’${z.d.slice(2,4)}</td><td class="num">${px(z.low)}</td><td class="num ${x&&z.lo<=x?'dn':''}">${px(z.lo)}</td><td class="num ${cls(z.r10)}">${z.r10==null?'–':pct(z.r10,0)}</td><td class="num ${cls(z.r20)}">${z.r20==null?'–':pct(z.r20,0)}</td><td class="num up">${pct(z.up,0)}</td></tr>`).join('')}</tbody>`:'';
+  renderPeers();
   // signal
   const li=last?last[1]:N-1,inp=[['Bitcoin trend','btc'],['Fear (VIX)','fear'],['Closing strength','clv'],['Jump skew','skew']];
   const sw=F.rule.slice(-6).reverse(),pos=F.pos[N-1],since=F.rule.length?F.rule[F.rule.length-1]:null;
@@ -839,7 +846,22 @@ function renderFly(){
 }
 $('fl-seg').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;flRange=bt.dataset.r;try{localStorage.setItem('sd-flr',flRange)}catch(er){}renderFly()});
 for(const[id,k]of[['fs-b','b'],['fs-s','s'],['fs-x','x'],['fs-f','f']]){const el=$(id);el.value=FS[k];el.addEventListener(k==='f'?'change':'input',()=>{FS[k]=k==='f'?el.value:Math.max(0,+el.value||0);try{localStorage.setItem('sd-fly',JSON.stringify(FS))}catch(er){}renderFly()})}
-$('v-fly').addEventListener('click',e=>{const h=e.target.closest('.hm button');if(h){FS.b=+h.dataset.b;FS.s=+h.dataset.s;$('fs-b').value=FS.b;$('fs-s').value=FS.s;try{localStorage.setItem('sd-fly',JSON.stringify(FS))}catch(er){}renderFly();return}const bt=e.target.closest('.lk[data-s]');if(bt)openStock(bt.dataset.s)});
+$('v-fly').addEventListener('click',e=>{const h=e.target.closest('.hm button');if(h){FS.b=+h.dataset.b;FS.s=+h.dataset.s;$('fs-b').value=FS.b;$('fs-s').value=FS.s;try{localStorage.setItem('sd-fly',JSON.stringify(FS))}catch(er){}renderFly();return}const bt=e.target.closest('.lk[data-s]');if(bt){const t=bt.dataset.s;if(stockObj(t))openStock(t);else lookUp(t)}});
+function peers(){return(D.peers||[]).slice(1).filter(r=>r[0]).map(r=>{const t=String(r[0]).trim().toUpperCase(),cap=num(r[4]),q=num(r[6]);
+  return{t,name:r[1]||'',biz:r[2]||'',p:num(r[3]),cap,qtr:r[5]||'',q,run:q?q*4:null,g:num(r[7]),gm:num(r[8]),ni:num(r[9]),bl:num(r[10]),cash:num(r[11]),guide:r[12]||'',note:r[13]||'',src:String(r[14]||'').trim(),
+    ps:cap&&q?cap*1000/(q*4):null,pb:cap&&num(r[10])?cap*1000/num(r[10]):null}}).sort((a,b)=>(b.cap||0)-(a.cap||0))}
+function renderPeers(){const P=peers(),f=P.find(x=>x.t==='FLY');
+  if(!f){$('ff-s').textContent=D.peers?'No FLY row in the Peers tab.':'Loading peer data…';$('ff-g').innerHTML=$('ff-b').innerHTML=$('ff-t').innerHTML=$('ff-n').innerHTML='';return}
+  const others=P.filter(x=>x.t!=='FLY'),med=k=>{const v=others.map(x=>x[k]).filter(v=>v!=null).sort((a,b)=>a-b);return v.length?(v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2):null};
+  const mps=med('ps'),mpb=med('pb'),mg=med('g'),rank=P.findIndex(x=>x.t==='FLY')+1;
+  const bn=v=>v==null?'–':v>=1?'$'+v.toFixed(v>=10?0:1)+'B':'$'+Math.round(v*1000)+'M',mn=v=>v==null?'–':v>=1000?'$'+(v/1000).toFixed(2)+'B':'$'+Math.round(v)+'M',xx=v=>v==null?'–':v.toFixed(v<10?1:0)+'×';
+  $('ff-s').innerHTML=`FLY is worth <b>${bn(f.cap)}</b>, #${rank} of ${P.length} in this group. It trades at <b>${xx(f.ps)}</b> its annualized sales (latest quarter × 4) against a peer median of <b>${xx(mps)}</b>, so investors pay ${f.ps&&mps?(f.ps>mps?`about ${(f.ps/mps).toFixed(1)} times as much`:`about ${Math.round((1-f.ps/mps)*100)}% less`):'–'} per dollar of sales, for growth of ${pct(f.g,0)} a year vs a peer median of ${pct(mg,0)}.`;
+  $('ff-g').innerHTML=`<div>Market cap<b class="num">${bn(f.cap)}</b></div><div>Annualized sales<b class="num">${mn(f.run)}</b></div><div>Sales growth<b class="num up">${pct(f.g,0)}</b></div><div>Backlog<b class="num">${mn(f.bl)}</b></div><div>Gross margin<b class="num">${f.gm==null?'–':f.gm.toFixed(0)+'%'}</b></div><div>Cash<b class="num">${mn(f.cash)}</b></div><div>Quarter loss<b class="num ${cls(f.ni)}">${mn(f.ni==null?null:Math.abs(f.ni))}</b></div><div>Cap ÷ backlog<b class="num">${xx(f.pb)}</b></div><div>2026 guidance<b class="num" style="font-size:13px">${esc(f.guide)}</b></div>`;
+  const mx=Math.max(...P.map(x=>x.ps||0));
+  $('ff-b').innerHTML=`<div style="font-size:13px;font-weight:600;margin-bottom:4px">Price ÷ annualized sales <span class="mut" style="font-weight:400">(lower = cheaper per dollar of sales)</span></div><ul class="bars" style="margin:0">${[...P].filter(x=>x.ps!=null).sort((a,b)=>a.ps-b.ps).map(x=>{const w=Math.min(100,Math.log10(1+x.ps)/Math.log10(1+mx)*100);return`<li style="grid-template-columns:4.2em minmax(0,1fr) 3.4em;padding:5px 0"><div class="nm"><b style="${x.t==='FLY'?'color:var(--red)':''}">${esc(x.t)}</b></div><div class="track" style="height:12px"><div class="bar" style="left:0;width:${w.toFixed(1)}%;height:12px;background:${x.t==='FLY'?'var(--red)':'var(--sl)'};opacity:${x.t==='FLY'?1:.7}"></div></div><div class="v num">${xx(x.ps)}</div></li>`}).join('')}</ul><div class="mut" style="font-size:11px;margin-top:4px">Bar lengths use a log scale so the most expensive names fit.</div>`;
+  $('ff-t').innerHTML=`<thead><tr><th>Ticker</th><th>Cap</th><th>Growth</th><th>Cap ÷ backlog</th><th>Cash</th></tr></thead><tbody>${P.map(x=>`<tr style="${x.t==='FLY'?'background:color-mix(in srgb,var(--red) 8%,transparent)':''}"><td><button class="lk" data-s="${esc(x.t)}">${esc(x.t)}</button></td><td class="num">${bn(x.cap)}</td><td class="num ${cls(x.g)}">${pct(x.g,0)}</td><td class="num">${xx(x.pb)}</td><td class="num">${mn(x.cash)}</td></tr>`).join('')}</tbody>`;
+  $('ff-n').innerHTML=`<details style="margin-top:10px;font-size:13px"><summary style="cursor:pointer;color:var(--sl);font-weight:600">Notes on each company</summary>${P.map(x=>`<p style="margin:8px 0"><b>${esc(x.t)}</b> <span class="mut">${esc(x.name)}: ${esc(x.biz)}. ${esc(x.qtr)}: sales ${mn(x.q)}, ${x.ni==null?'':`${x.ni<0?'loss':'profit'} ${mn(Math.abs(x.ni))}, `}2026 guidance ${esc(x.guide||'–')}.</span> ${esc(x.note)}${x.src?` <a href="${esc(x.src)}" target="_blank" rel="noopener" style="color:var(--sl)">Source</a>`:''}</p>`).join('')}</details>
+   <p class="foot">Market caps are live from Google Finance; company figures are from each company's latest quarterly report and are updated by Claude after earnings. Annualized sales = latest quarter × 4, which flatters companies whose sales are rising fast and is rough for lumpy ones (FLY and AST bill by milestone). Backlog definitions differ by company. Intuitive Machines' growth is mostly an acquisition. Not advice.</p>`}
 function renderExtras(){renderHealth();renderDaily();renderCal();renderFly()}
 
 /* ---------- shell ---------- */
