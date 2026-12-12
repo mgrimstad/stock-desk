@@ -233,7 +233,7 @@ const SRC={wl:[IDS.feed,'Watchlist!A2:L41',120],wlw:[IDS.feed,'Watchlist!M2:O41'
 const D={};let stored=0;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num=s=>{const v=parseFloat(String(s??'').replace(/[$,%\s]/g,''));return isFinite(v)?v:null};
+const num=s=>{let t=String(s??'').trim().replace(/\u2212/g,'-');const neg=/^\(.*\)$/.test(t);t=t.replace(/[()$,%\s]/g,'');const v=parseFloat(t);return isFinite(v)?(neg?-Math.abs(v):v):null};
 const cls=v=>v==null?'mut':v>0?'up':v<0?'dn':'mut';
 const pct=(v,d=2)=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+'%';
 const usd=(v,d=2)=>v==null?'–':(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -562,7 +562,8 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 const FEED='sd-feed';
 const feedUrl=()=>{try{return localStorage.getItem(FEED)||''}catch(e){return''}};
 let busy=false,lastW=0;
-function apply(j){if(!j||!j.ok||!j.data)return;for(const[k,v]of Object.entries(j.data))if(Array.isArray(v))D[k]=v;
+const BAD=/^#(ERROR!|N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!)/;
+function apply(j){if(!j||!j.ok||!j.data)return;for(const[k,v]of Object.entries(j.data))if(Array.isArray(v))D[k]=v.map(r=>Array.isArray(r)?r.map(c=>BAD.test(String(c))?'':c):r);
   stored=Math.max(stored,new Date(j.at).getTime()||Date.now());render()}
 async function pull(part,url){url=url||feedUrl();if(!url)throw new Error('nolink');
   const r=await fetch(url+(url.includes('?')?'&':'?')+'part='+part+'&t='+Date.now(),{cache:'no-store',redirect:'follow'});

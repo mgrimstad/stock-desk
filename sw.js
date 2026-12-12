@@ -1,6 +1,6 @@
 // Stock Desk service worker: keeps the app itself available offline.
 // The data comes from the Apps Script feed and is never cached here (the app keeps its own last copy).
-const CACHE = 'stock-desk-v1';
+const CACHE = 'stock-desk-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
