@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2b35"/><stop offset="1" stop-color="#0a1115"/></linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86b9d4"/><stop offset="1" stop-color="#4e7488"/></linearGradient>
+    <linearGradient id="up" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc98a"/><stop offset="1" stop-color="#2f7d55"/></linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f7"/><stop offset="1" stop-color="#9fb0ba"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- bars -->
+  <rect x="96"  y="318" width="58" height="104" rx="12" fill="url(#bar)" opacity=".9"/>
+  <rect x="176" y="270" width="58" height="152" rx="12" fill="url(#bar)" opacity=".9"/>
+  <rect x="256" y="292" width="58" height="130" rx="12" fill="url(#bar)" opacity=".9"/>
+  <rect x="336" y="214" width="58" height="208" rx="12" fill="url(#up)"/>
+  <rect x="80" y="432" width="352" height="8" rx="4" fill="#2a3a44"/>
+  <!-- scythe: the handle is the rising trend line -->
+  <path d="M104 404 L392 116" stroke="#e9edef" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="104" cy="404" r="14" fill="#e9edef"/>
+  <!-- blade sweeping back from the top of the handle -->
+  <path d="M398 108 C 336 40, 204 36, 100 140 C 196 92, 300 100, 366 150 Z" fill="url(#blade)"/>
+  <path d="M102 138 C 196 92, 300 100, 366 150" fill="none" stroke="#e3120b" stroke-width="8" stroke-linecap="round"/>
+</svg>
