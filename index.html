@@ -218,7 +218,8 @@ main{padding-bottom:96px}
   <div class="card" id="fv-c"></div>
   <h2 class="h2">Claude's FLY notes</h2>
   <div id="fl-nt"></div>
-  <h2 class="h2">Coming up for FLY</h2>
+  <h2 class="h2">Coming up for FLY and space stocks</h2>
+  <p class="sub">FLY events, peer earnings and launches, SpaceX, NASA and Space Force news.</p>
   <ul class="cal" id="fl-cal"></ul>
   <h2 class="h2">How FLY trades</h2>
   <div class="sg" id="fl-st" style="margin-top:8px"></div>
@@ -839,7 +840,7 @@ function renderFly(){
     <div class="mut" style="font-size:12px;margin-top:8px">Research expectation: 0 to 20 points a year of timing value, not the +97 of FLY's own back-test. Even when STRONG, FLY rose only about half the time; the edge is in skipping WEAK stretches.</div>`:'<span class="mut">Not enough history yet.</span>';
   // notes, catalysts, stats
   const fn=notes('fly');$('fl-nt').innerHTML=fn.length?noteHtml(fn[0])+(fn.length>1?`<details style="margin-top:10px;font-size:13px"><summary style="cursor:pointer;color:var(--sl);font-weight:600">Earlier notes</summary>${fn.slice(1,6).map(noteHtml).join('')}</details>`:''):'<div class="card mut">Claude writes a FLY note after each trading day’s close: what moved it, news, the signal and where it sits against your levels.</div>';
-  const td=today(),fc=cats().filter(c=>c.t==='FLY'&&c.d>=addDays(td,-3));$('fl-cal').innerHTML=fc.length?fc.slice(0,10).map(c=>catRow({...c,t:'MARKET'},td)).join(''):'<li class="mut" style="display:block">No FLY events on the calendar yet.</li>';
+  const td=today(),sp=new Set(['FLY','SPCX',...peers().map(x=>x.t)]),fc=cats().filter(c=>c.d>=addDays(td,-3)&&(sp.has(c.t)||/^space$/i.test(c.k)||/^peer:/i.test(c.e)));$('fl-cal').innerHTML=fc.length?fc.slice(0,14).map(c=>c.t==='FLY'?catRow({...c,t:'MARKET'},td):catRow(c,td)).join(''):'<li class="mut" style="display:block">No FLY or space-sector events on the calendar yet.</li>';
   const lr=F.c.slice(-61).map((v,i,a)=>i?Math.abs(v/a[i-1]-1)*100:null).filter(v=>v!=null),avg=lr.reduce((a,b)=>a+b,0)/lr.length;
   const band=(lo,hi)=>F.c.filter(v=>v>=lo&&v<hi).length,yr=F.c.slice(-252);
   $('fl-st').innerHTML=`<div>Typical daily move<b class="num">${avg.toFixed(1)}%</b></div><div>Days closed under $18<b class="num">${band(0,18)} of ${N}</b></div><div>Days closed $18–22<b class="num">${band(18,22)}</b></div><div>1-year high<b class="num">${px(Math.max(...yr))}</b></div><div>1-year low<b class="num">${px(Math.min(...yr))}</b></div><div>Avg volume 20d<b class="num">${(F.v.slice(-20).reduce((a,b)=>a+b,0)/20/1e6).toFixed(1)}M</b></div>`;
