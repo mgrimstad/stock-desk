@@ -201,6 +201,9 @@ main{padding-bottom:96px}
     <label>Start<select id="fs-f"><option value="ipo">Listing (Aug 2025)</option><option value="365">1 year ago</option><option value="182">6 months ago</option></select></label>
   </div>
   <div class="card" id="fs-out"></div>
+  <h2 class="h2">Best levels search</h2>
+  <p class="sub">Every buy level from $16 to $21 against every sell level from $20 to $30, at your stop, with 0.2% trading cost each way. Darker green made more. Tap a square to try those levels.</p>
+  <div class="card" id="fo-out"></div>
   <h2 class="h2" id="fz-h">Visits to the buy zone</h2>
   <p class="sub" id="fz-s"></p>
   <table class="rank" id="fz-t"></table>
@@ -231,6 +234,7 @@ main{padding-bottom:96px}
 .simf input,.simf select{display:block;width:100%;margin-top:4px;height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:16px}
 .sbar{position:relative;height:10px;border-radius:5px;background:var(--pan);margin-top:4px}.sbar i{position:absolute;top:0;height:10px;border-radius:5px}.sbar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mut)}
 .inp{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:13px;padding:6px 0}
+.hm{display:grid;gap:2px;margin-top:10px;font-size:10px}.hm b{font-weight:600;color:var(--mut);text-align:center;align-self:center}.hm button{height:22px;border-radius:3px;padding:0}.hm button.on{outline:2px solid var(--ink);outline-offset:-1px}
 .st{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;color:#fff}.st.g{background:var(--up)}.st.r{background:var(--dn)}.st.n{background:var(--mut)}
 </style>
 
@@ -731,7 +735,7 @@ function v6Score(cal,fly,vixMap,btcMap){
   const raw=cal.map((_,i)=>{const p=[cB[i],cF[i],cC[i],cS[i]].filter(v=>v!=null);return p.length?mean(p):null});
   const score=raw.map((_,i)=>{const s=raw.slice(Math.max(0,i-2),i+1).filter(v=>v!=null);return s.length?mean(s):null});
   return{score,btc:cB,fear:cF,clv:cC,skew:cS}}
-let FD=null,flDraw=null,flRange='126',FS={b:17.5,s:22,x:14.5,f:'ipo'};
+let FD=null,flDraw=null,flRange='126',FS={b:18.5,s:24,x:14.5,f:'ipo'},FO=null;
 try{const v=JSON.parse(localStorage.getItem('sd-fly')||'null');if(v)FS={...FS,...v};flRange=localStorage.getItem('sd-flr')||flRange}catch(e){}
 function flyData(){
   if(!D.fly)return null;if(FD&&FD.src===D.fly&&FD.live===(sym2('FLY')||{}).p)return FD;
@@ -757,6 +761,23 @@ function flySim(F,b,s,x,i0){let cash=1000,sh=0,ent=0,inv=0,peak=1000,mdd=0;const
     const v=cash+sh*F.c[i];if(sh)inv++;peak=Math.max(peak,v);mdd=Math.min(mdd,v/peak-1)}
   const hold=1000*F.c[N-1]/F.o[i0];let hp=0,hm=0;for(let i=i0;i<N;i++){hp=Math.max(hp,F.c[i]);hm=Math.min(hm,F.c[i]/hp-1)}
   return{val:cash+sh*F.c[N-1],tr,inv,days:N-i0,mdd,open:sh>0,ent,hold,hmdd:hm}}
+function simV(F,b,s,x,i0,i1,cost){let cash=1000,sh=0,n=0;
+  for(let i=i0;i<i1;i++){const o=F.o[i],h=F.h[i],l=F.l[i];let sold=false;
+    if(sh){if(x>0&&l<=x){cash=sh*Math.min(o,x)*(1-cost);sh=0;sold=true;n++}else if(h>=s){cash=sh*Math.max(o,s)*(1-cost);sh=0;sold=true;n++}}
+    if(!sh&&!sold&&l<=b){const p=Math.min(o,b);if(!(x>0&&p<=x)){sh=cash*(1-cost)/p;cash=0;if(x>0&&l<=x){cash=sh*x*(1-cost);sh=0;n++}}}}
+  return{v:cash+sh*F.c[i1-1],n}}
+function optimize(F,x,i0){const key=F.src+'|'+x+'|'+i0+'|'+F.c[F.c.length-1];if(FO&&FO.key===key)return FO;
+  const N=F.c.length,B=[],S=[];for(let b=16;b<=21.001;b+=0.5)B.push(+b.toFixed(2));for(let s=20;s<=30.001;s+=1)S.push(s);
+  const g=B.map(b=>S.map(s=>s<=b+0.5?null:simV(F,b,s,x,i0,N,0.002)));
+  const fine=[];for(let b=16;b<=21.001;b+=0.25)for(let s=20;s<=30.001;s+=0.5)if(s>b+0.5)fine.push({b:+b.toFixed(2),s,r:simV(F,b,s,x,i0,N,0.002)});
+  const nb=c=>{const z=fine.filter(q=>Math.abs(q.b-c.b)<=0.5&&Math.abs(q.s-c.s)<=1).map(q=>q.r.v).sort((a,b)=>a-b);return z[Math.floor(z.length/2)]};
+  fine.forEach(c=>c.nb=nb(c));const peak=[...fine].sort((a,b)=>b.r.v-a.r.v)[0],steady=[...fine].sort((a,b)=>b.nb-a.nb)[0];
+  // walk-forward: tune on everything before each cut, test on the next stretch
+  const wf=[];const cuts=[0.4,0.6,0.8,1].map(f=>Math.max(i0+40,Math.round(i0+(N-i0)*f)));
+  for(let k=0;k<3;k++){if(cuts[k]>=N)break;let best=null;for(const c of fine){const v=simV(F,c.b,c.s,x,i0,cuts[k],0.002).v;if(!best||v>best.v)best={b:c.b,s:c.s,v}}
+    wf.push({from:F.dt[cuts[k]],to:F.dt[Math.min(cuts[k+1],N)-1],b:best.b,s:best.s,t:simV(F,best.b,best.s,x,cuts[k],Math.min(cuts[k+1],N),0.002).v,h:1000*F.c[Math.min(cuts[k+1],N)-1]/F.o[cuts[k]]})}
+  const prof=fine.filter(c=>c.r.v>1000).length/fine.length;
+  return FO={key,B,S,g,peak,steady,wf,prof}}
 function zoneVisits(F,b){const out=[],N=F.l.length;
   for(let i=5;i<N;i++){if(F.l[i]<=b&&F.l.slice(i-5,i).every(v=>v>b)){
     const f=k=>i+k<N?(F.c[i+k]/b-1)*100:null,lo=Math.min(...F.l.slice(i,i+20)),hi=Math.max(...F.h.slice(i,i+40));
@@ -786,6 +807,16 @@ function renderFly(){
    <div style="margin-top:10px;font-size:13px">${r.open?`<b>Holding now</b> since ${fmtD(F.dt[r.tr[r.tr.length-1].i])} at ${px(r.ent)} (${pct((p/r.ent-1)*100,1)}).`:`<b>In cash now.</b> ${b&&p>b?`It would buy on a dip to $${px(b)}, ${pct((b/p-1)*100,1).replace('−','')} below here.`:''}`}</div>
    ${r.tr.length?`<details><summary>Every tester trade</summary>${r.tr.slice().reverse().map(t=>`<div class="trow"><span class="${t.buy?'up':'dn'}" style="font-weight:700">${t.buy?'Buy':'Sell'}</span><span class="num">${fmtD(F.dt[t.i])} ’${F.dt[t.i].slice(2,4)}${t.buy?'':` <span class="mut">${t.why}</span>`}</span><span class="num">${px(t.p)}</span><span class="num ${t.buy?'':cls(t.pl)}">${t.buy?'':pct(t.pl*100,0)}</span></div>`).join('')}</details>`:''}
    <div class="mut" style="font-size:12px;margin-top:8px">Fills at your level, or at the open if FLY gaps past it. No trading costs or taxes. Daily bars only, so the order of a day's high and low is unknown; a stop is checked first.</div>`;
+  // best levels
+  const O=optimize(F,x,i0),vals=O.g.flat().filter(Boolean).map(r=>r.v),lo=Math.min(...vals),hi=Math.max(...vals);
+  const shade=v=>{const t=hi>lo?(v-lo)/(hi-lo):0;return`color-mix(in srgb,var(--up) ${Math.round(8+t*82)}%,var(--pan))`};
+  const wins=O.wf.filter(w=>w.t>1000).length,beatH=O.wf.filter(w=>w.t>w.h).length;
+  $('fo-out').innerHTML=`<div style="font-size:13px"><b>Highest:</b> buy ${px(O.peak.b)}, sell ${px(O.peak.s)} → <span class="up num">${usd(O.peak.r.v,0)}</span> (${O.peak.r.n} sells).<br><b>Steadiest:</b> buy ${px(O.steady.b)}, sell ${px(O.steady.s)} → <span class="up num">${usd(O.steady.r.v,0)}</span>, with its neighbors also near <span class="num">${usd(O.steady.nb,0)}</span>, so it is less of a lucky spike. <button class="lk" id="fo-use">Use steadiest</button></div>
+   <div class="hm" style="grid-template-columns:3.2em repeat(${O.S.length},minmax(0,1fr))"><b>buy↓ sell→</b>${O.S.map(s=>`<b>${s}</b>`).join('')}${O.B.map((b,i)=>`<b>${b.toFixed(2)}</b>`+O.S.map((s,k)=>{const r=O.g[i][k];return r?`<button data-b="${b}" data-s="${s}" class="${Math.abs(b-FS.b)<.01&&Math.abs(s-FS.s)<.01?'on':''}" style="background:${shade(r.v)}" title="Buy ${b}, sell ${s}: ${usd(r.v,0)}, ${r.n} sells"></button>`:'<span></span>'}).join('')).join('')}</div>
+   <div style="font-size:13px;margin-top:12px"><b>Does tuning hold up?</b> Levels tuned on the data before each date, then tested on the stretch after it:</div>
+   ${O.wf.map(w=>`<div class="trow" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="num">${fmtD(w.from)} ’${w.from.slice(2,4)} to ${fmtD(w.to)} <span class="mut">(${w.b}/${w.s})</span></span><span class="num ${cls(w.t-1000)}">${usd(w.t,0)}</span><span class="num mut">hold ${usd(w.h,0)}</span></div>`).join('')}
+   <div class="mut" style="font-size:12px;margin-top:8px">${Math.round(O.prof*100)}% of all combinations made money, largely because FLY fell from about $70 to $20 since listing and any plan that waits in cash for dips avoided most of that drop. The tuned levels made money in ${wins} of ${O.wf.length} later stretches and beat holding in ${beatH}. The pattern behind them (buy the $18 to $19 area, sell somewhere in the $23 to $27 range) comes from about 4 to 8 trades, so treat the exact numbers as rough.</div>`;
+  $('fo-use').onclick=()=>{FS.b=O.steady.b;FS.s=O.steady.s;$('fs-b').value=FS.b;$('fs-s').value=FS.s;try{localStorage.setItem('sd-fly',JSON.stringify(FS))}catch(er){}renderFly()};
   // zone visits
   const zv=zoneVisits(F,b),held=zv.filter(z=>!x||z.lo>x).length;
   $('fz-h').textContent=`Visits to $${px(b)} and below`;
@@ -808,7 +839,7 @@ function renderFly(){
 }
 $('fl-seg').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;flRange=bt.dataset.r;try{localStorage.setItem('sd-flr',flRange)}catch(er){}renderFly()});
 for(const[id,k]of[['fs-b','b'],['fs-s','s'],['fs-x','x'],['fs-f','f']]){const el=$(id);el.value=FS[k];el.addEventListener(k==='f'?'change':'input',()=>{FS[k]=k==='f'?el.value:Math.max(0,+el.value||0);try{localStorage.setItem('sd-fly',JSON.stringify(FS))}catch(er){}renderFly()})}
-$('v-fly').addEventListener('click',e=>{const bt=e.target.closest('.lk');if(bt)openStock(bt.dataset.s)});
+$('v-fly').addEventListener('click',e=>{const h=e.target.closest('.hm button');if(h){FS.b=+h.dataset.b;FS.s=+h.dataset.s;$('fs-b').value=FS.b;$('fs-s').value=FS.s;try{localStorage.setItem('sd-fly',JSON.stringify(FS))}catch(er){}renderFly();return}const bt=e.target.closest('.lk[data-s]');if(bt)openStock(bt.dataset.s)});
 function renderExtras(){renderHealth();renderDaily();renderCal();renderFly()}
 
 /* ---------- shell ---------- */
