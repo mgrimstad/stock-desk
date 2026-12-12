@@ -89,6 +89,11 @@ main{padding-bottom:96px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mut)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.srch{display:flex;gap:8px;margin:14px 0 4px}.srch input{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:15px;text-transform:uppercase}.srch input::placeholder{text-transform:none;color:var(--mut)}
+.srch button,.dact button{height:42px;padding:0 16px;border-radius:12px;border:0;background:var(--sl);color:#fff;font:inherit;font-weight:600;font-size:14px}.srch button:disabled{opacity:.6}
+.srm{min-height:18px;font-size:13px;color:var(--mut)}.srm.err{color:var(--dn);font-weight:600}
+.dact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 2px;font-size:13px}.dact:empty{display:none}.dact select{height:42px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:14px}
+.dact button.ghost{background:transparent;color:var(--dn);border:1px solid var(--line)}.dact .msg{flex-basis:100%;color:var(--mut)}
 .sortb{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin:10px 0 2px}
 .sortb button{font-size:12px;font-weight:600;color:var(--sl);height:32px}
 .rows{list-style:none;margin:0;padding:0}
@@ -105,10 +110,12 @@ main{padding-bottom:96px}
   <p class="kick">Watchlist</p>
   <h1 id="wl-h">Loading watchlist&hellip;</h1>
   <p class="sub" id="wl-s"></p>
+  <form class="srch" id="wl-f" role="search"><input id="wl-q" placeholder="Look up any stock, e.g. XOM" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="Ticker"><button id="wl-go">Look up</button></form>
+  <div class="srm" id="wl-m" aria-live="polite"></div>
   <div class="chips" id="wl-g" role="group" aria-label="Group"></div>
   <div class="sortb"><span id="wl-n"></span><button id="wl-sort">Sort: Today %</button></div>
   <ul class="rows" id="wl-l"></ul>
-  <p class="foot">Edit the list in the Stock App Feed sheet (Watchlist tab). Tap a stock for its chart and analyst target.</p>
+  <p class="foot">Look up any US stock or ETF above, then add it from its chart. Tap a stock for its chart and analyst target; remove it from there too. Up to 100 stocks.</p>
 </section>
 
 <style>
@@ -215,6 +222,7 @@ main{padding-bottom:96px}
     <div class="grab"></div>
     <div class="dh"><div><h2 id="d-t"></h2><div class="mut" id="d-n" style="font-size:13px"></div></div><button class="x" id="sh-x" aria-label="Close">&times;</button></div>
     <div class="dp num" id="d-p"></div>
+    <div class="dact" id="d-act"></div>
     <div class="seg" role="group" aria-label="Chart timespan" id="d-seg" style="margin:14px 0 6px"><button data-r="w">1W</button><button data-r="m">1M</button><button data-r="q">3M</button><button data-r="h">6M</button><button data-r="y">1Y</button><button data-r="t">2Y</button><button data-r="x">Max</button></div>
     <div class="rc num" id="d-rc"></div>
     <div class="fig" style="height:220px;margin-top:6px"><svg id="d-c" aria-label="Price chart"></svg></div>
@@ -293,11 +301,11 @@ $('mk-seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 let grp='All',sortBy='d';
 const SORTS=[['d','Today %'],['m','1 month'],['q','3 months'],['n','Name']];
 function research(){const m={};for(const r of(D.res||[]).slice(1))if(r[0])m[String(r[0]).trim().toUpperCase()]={cons:r[1],n:r[2],tgt:num(r[3]),lo:num(r[4]),hi:num(r[5])};return m}
-function stocks(){
-  return(D.wl||[]).map((r,i)=>[r,i]).filter(([r])=>r[0]).map(([r,i])=>{const p=num(r[2]),w=(D.wlw||[])[i]||[],start=toYmd(w[2]);
-    let[dt,cl]=trim(csv(r[11]),closes(r[8]),start),[wdt,wcl]=trim(csv(w[0]),closes(w[1]),start);
-    return{wdt,wcl,sym:String(r[0]).trim().toUpperCase().split(':').pop(),name:r[1]||'',p,d:num(r[3]),hi:num(r[4]),lo:num(r[5]),pe:num(r[6]),cap:num(r[7]),cl,w:ret(cl,p,5),m:ret(cl,p,21),q:ret(cl,p,63),g:r[9]||'Other',note:r[10]||'',dt}});
-}
+function rowStock(r,w){const p=num(r[2]),start=toYmd(w[2]);
+  let[dt,cl]=trim(csv(r[11]),closes(r[8]),start),[wdt,wcl]=trim(csv(w[0]),closes(w[1]),start);
+  return{wdt,wcl,sym:String(r[0]).trim().toUpperCase().split(':').pop(),name:r[1]||'',p,d:num(r[3]),hi:num(r[4]),lo:num(r[5]),pe:num(r[6]),cap:num(r[7]),cl,w:ret(cl,p,5),m:ret(cl,p,21),q:ret(cl,p,63),g:r[9]||'Other',note:r[10]||'',dt}}
+function stocks(){return(D.wl||[]).map((r,i)=>[r,i]).filter(([r])=>r[0]).map(([r,i])=>rowStock(r,(D.wlw||[])[i]||[]))}
+const LOOK={};
 function spark(cl,p,w,h,stroke){
   const a=cl.slice(-30).concat(p?[p]:[]);if(a.length<2)return'';
   const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1;
@@ -323,6 +331,38 @@ function renderWatch(){
 $('wl-g').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){grp=b.dataset.g;renderWatch()}});
 $('wl-sort').addEventListener('click',()=>{const i=SORTS.findIndex(s=>s[0]===sortBy);sortBy=SORTS[(i+1)%SORTS.length][0];renderWatch()});
 $('wl-l').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)openStock(b.dataset.s)});
+
+/* ---------- look up / add / remove ---------- */
+async function act(params){const u=feedUrl();if(!u)throw new Error('nolink');
+  const r=await fetch(u+(u.includes('?')?'&':'?')+new URLSearchParams(params)+'&t='+Date.now(),{cache:'no-store'});const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'failed');return j}
+const ERR={'not found':"Google Finance doesn't recognize that ticker.",'bad ticker':'That doesn’t look like a ticker.',busy:'The data feed is busy. Try again in a few seconds.',full:'The watchlist is full (100 stocks). Remove one first.',denied:'The data link was refused. Tap the gear and paste it again.',nolink:'Connect your data link first (gear button).'};
+const errMsg=e=>ERR[e.message]||'Could not reach the data feed. Check your connection.';
+async function lookUp(t){
+  t=t.trim().toUpperCase().replace(/\s+/g,'');if(!t)return;
+  const bare=t.split(':').pop();
+  if(stocks().some(x=>x.sym===bare)){$('wl-m').textContent='';$('wl-m').className='srm';openStock(bare);return}
+  $('wl-go').disabled=true;$('wl-m').className='srm';$('wl-m').textContent=`Looking up ${t}…`;
+  try{const j=await act({action:'lookup',ticker:t});const s=rowStock(j.row,[j.week&&j.week[0]||'',j.week&&j.week[1]||'','']);s.g='Not on your watchlist';s.lookedUp=t;
+    LOOK[s.sym]=s;$('wl-m').textContent='';$('wl-q').value='';openStock(s.sym)}
+  catch(e){$('wl-m').className='srm err';$('wl-m').textContent=`${t}: ${errMsg(e)}`}
+  finally{$('wl-go').disabled=false}}
+$('wl-f').addEventListener('submit',e=>{e.preventDefault();lookUp($('wl-q').value)});
+function groupList(){return[...new Set(stocks().map(x=>x.g).filter(Boolean)),'My picks'].filter((g,i,a)=>a.indexOf(g)===i)}
+function renderAct(s){const el=$('d-act');
+  if(s.etf&&!s.lookedUp){el.innerHTML='';return}
+  if(s.onList){el.innerHTML=`<button class="ghost" id="da-rm">Remove from watchlist</button><span class="msg" id="da-m"></span>`;
+    let armed=false;$('da-rm').onclick=async()=>{if(!armed){armed=true;$('da-rm').textContent='Tap again to remove';setTimeout(()=>{armed=false;if($('da-rm'))$('da-rm').textContent='Remove from watchlist'},4000);return}
+      $('da-rm').disabled=true;$('da-m').textContent='Removing…';
+      try{await act({action:'remove',ticker:s.sym});D.wl=(D.wl||[]).map(r=>r[0]&&String(r[0]).toUpperCase().split(':').pop()===s.sym?[]:r);closeSheet();render();refresh(true)}
+      catch(e){$('da-rm').disabled=false;$('da-m').textContent=errMsg(e)}};return}
+  const opts=groupList().map(g=>`<option${g==='My picks'?' selected':''}>${esc(g)}</option>`).join('');
+  el.innerHTML=`<button id="da-add">Add to watchlist</button><select id="da-g" aria-label="Group">${opts}</select><span class="msg" id="da-m"></span>`;
+  $('da-add').onclick=async()=>{$('da-add').disabled=true;$('da-m').textContent='Adding…';
+    try{await act({action:'add',ticker:s.lookedUp||s.sym,group:$('da-g').value});
+      $('da-m').textContent='Added. Its full chart history fills in within a minute.';$('da-add').textContent='Added ✓';
+      refresh(true);setTimeout(()=>refresh(true),45e3)}
+    catch(e){$('da-add').disabled=false;$('da-m').textContent=errMsg(e)}}}
 
 /* ---------- detail sheet ---------- */
 let lastFocus=null,openSym=null;
@@ -353,7 +393,7 @@ let chartDraw=null,cur=null;
 const today=()=>new Date().toLocaleDateString('en-CA');
 function paperPx(){const m={};(D.ppx||[]).forEach((r,i)=>{if(!r[0])return;const w=(D.ppw||[])[i]||[];m[String(r[0]).trim().toUpperCase()]={p:num(r[1]),dt:csv(r[2]),cl:closes(r[3]),wdt:csv(w[0]),wcl:closes(w[1])}});return m}
 function stockObj(sym){
-  let s=stocks().find(x=>x.sym===sym);const pp=paperPx()[sym];
+  let s=stocks().find(x=>x.sym===sym);if(s)s.onList=true;else if(LOOK[sym])s=LOOK[sym];const pp=paperPx()[sym];
   if(!s&&pp){const cl=pp.cl,p=pp.p,last=cl[cl.length-1];
     s={sym,name:'',p,d:last&&p?(p/last-1)*100:null,hi:cl.length?Math.max(...cl,p||0):null,lo:cl.length?Math.min(...cl):null,pe:null,cap:null,cl,dt:pp.dt,wdt:pp.wdt,wcl:pp.wcl,w:ret(cl,p,5),m:ret(cl,p,21),q:ret(cl,p,63),g:'Paper trader universe',note:'',hiFromCloses:true}}
   if(!s){const x=sectors().find(z=>z.sym===sym);if(x){const cl=x.cl;s={sym,name:x.name.replace(/ \(benchmark\)/i,''),p:x.p,d:x.d,hi:cl.length?Math.max(...cl,x.p||0):null,lo:cl.length?Math.min(...cl):null,pe:null,cap:null,cl,dt:x.dt,wdt:x.wdt,wcl:x.wcl,w:x.w,m:x.m,q:x.q,g:x.bench?'Benchmark ETF':'Sector ETF',note:'',hiFromCloses:true,etf:true}}}
@@ -407,7 +447,7 @@ function drawRange(){
 $('d-seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;rng=b.dataset.r;try{localStorage.setItem('sd-range',rng)}catch(err){}drawRange()});
 function openStock(sym){
   const s=stockObj(sym);if(!s)return;openSym=sym;$('d-seg').style.display='';$('d-ln').classList.add('off');$('d-lns').innerHTML='';
-  const a=research()[sym];cur=s;
+  const a=research()[sym];cur=s;renderAct(s);
   $('d-t').textContent=s.sym;$('d-n').textContent=[s.name,s.g].filter(Boolean).join(' · ');
   $('d-p').innerHTML=`${px(s.p)} <span class="${cls(s.d)}" style="font-size:18px">${pct(s.d)} today</span>`;
   $('d-g').innerHTML=[['1 week',s.w],['1 month',s.m],['3 months',s.q]].map(([l,v])=>`<div>${l}<b class="num ${cls(v)}">${pct(v,1)}</b></div>`).join('')+
@@ -522,7 +562,7 @@ function openPort(b){
   const v=num(sm['Portfolio value']),r=num(sm['Return']),ah=num(sm['Ahead of SPY by']);
   $('d-t').textContent=B.name;$('d-n').textContent='Paper portfolio · no real money · value over time';
   $('d-p').innerHTML=`${usd(v)} <span class="${cls(r)}" style="font-size:18px">${pct(r,1)} since start</span>`;
-  $('d-seg').style.display='none';$('d-ln').classList.remove('off');
+  $('d-seg').style.display='none';$('d-ln').classList.remove('off');$('d-act').innerHTML='';
   if(!$('sh').classList.contains('on'))lastFocus=document.activeElement;$('sh').classList.add('on');document.body.style.overflow='hidden';
   const css=getComputedStyle(document.body),C={up:css.getPropertyValue('--up'),dn:css.getPropertyValue('--dn'),bg:css.getPropertyValue('--bg'),line:css.getPropertyValue('--line')};
   if(!h||h.pts.length<2){$('d-rc').innerHTML='<span class="mut" style="font-weight:400">The history fills in after the first trades.</span>';$('d-c').innerHTML='';$('d-lns').innerHTML='';$('d-tr').innerHTML='';chartDraw=null}
