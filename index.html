@@ -83,6 +83,14 @@ main{padding-bottom:96px}
   </div>
   <ul class="bars" id="mk-l"></ul>
   <p class="foot">Tap a sector for its chart. One SPDR or iShares ETF per sector. Prices from Google Finance, about 20 minutes delayed. Longer moves are worked out from daily closes.</p>
+  <h2 class="h2">Market health</h2>
+  <div id="mk-hl"></div>
+  <h2 class="h2">Claude's daily read</h2>
+  <div id="mk-nt"></div>
+  <h2 class="h2">Catalyst calendar</h2>
+  <p class="sub">Earnings, economic reports, Fed meetings and company events for your watchlist and the paper books. Updated by Claude after each close.</p>
+  <div class="seg" role="group" aria-label="Calendar filter" id="mk-cf" style="margin:12px 0 4px"><button data-c="all" aria-pressed="true">Everything</button><button data-c="mkt" aria-pressed="false">Market-wide</button><button data-c="stk" aria-pressed="false">Stocks</button></div>
+  <ul class="cal" id="mk-cal"></ul>
 </section>
 
 <style>
@@ -177,11 +185,58 @@ main{padding-bottom:96px}
   <ul class="log" id="pp-log"></ul>
   <p class="foot" id="pp-ft">A test started Dec 10, 2026 with $1,000 of pretend money. v3.2 rules: research-based momentum in stocks and ETFs (3x bull funds only when SPY is above its 200-day average), trailing stops at 3x daily volatility, weekly rotation, checked four times each trading day, plus Claude’s analysis inside guardrails: a wider market scan, catalyst bonuses, vetoes and risk exits. A rules-only shadow book runs alongside for comparison. Not advice.</p>
 </section>
+<section class="view" id="v-fly">
+  <p class="kick">Firefly Aerospace &middot; deep dive</p>
+  <h1 id="fl-h">Loading FLY&hellip;</h1>
+  <p class="sub" id="fl-s"></p>
+  <div class="seg" role="group" aria-label="Chart timespan" id="fl-seg" style="margin:14px 0 6px"><button data-r="63">3M</button><button data-r="126">6M</button><button data-r="252">1Y</button><button data-r="0">All</button></div>
+  <div class="rc num" id="fl-rc"></div>
+  <div class="fig" style="height:240px;margin-top:6px"><svg id="fl-c" aria-label="FLY daily closes with your buy, sell and stop levels"></svg></div>
+  <h2 class="h2">Buy-low, sell-high tester</h2>
+  <p class="sub">Set your levels. It replays FLY's real daily highs and lows: buy when the price dips to your buy level, sell when it reaches your sell level, bail out at the stop. $1,000 of pretend money, all in or all out.</p>
+  <div class="simf">
+    <label>Buy at or below<input id="fs-b" type="number" inputmode="decimal" step="0.25" min="1"></label>
+    <label>Sell at or above<input id="fs-s" type="number" inputmode="decimal" step="0.25" min="1"></label>
+    <label>Stop (0 = none)<input id="fs-x" type="number" inputmode="decimal" step="0.25" min="0"></label>
+    <label>Start<select id="fs-f"><option value="ipo">Listing (Aug 2025)</option><option value="365">1 year ago</option><option value="182">6 months ago</option></select></label>
+  </div>
+  <div class="card" id="fs-out"></div>
+  <h2 class="h2" id="fz-h">Visits to the buy zone</h2>
+  <p class="sub" id="fz-s"></p>
+  <table class="rank" id="fz-t"></table>
+  <h2 class="h2">Signal v6</h2>
+  <p class="sub">The risk-appetite score from the FLY research (bitcoin trend, fear gauge, closing strength, jump skew). Above +0.30 is STRONG, below &minus;0.30 WEAK. Recomputed here from daily data.</p>
+  <div class="card" id="fv-c"></div>
+  <h2 class="h2">Claude's FLY notes</h2>
+  <div id="fl-nt"></div>
+  <h2 class="h2">Coming up for FLY</h2>
+  <ul class="cal" id="fl-cal"></ul>
+  <h2 class="h2">How FLY trades</h2>
+  <div class="sg" id="fl-st" style="margin-top:8px"></div>
+  <p class="foot">The tester and the zone table use FLY's own price history since its August 2025 listing: about 16 months, a handful of dips. A level that held before can break, as it did in late October 2026. Paper only; this is a statistical look, not advice.</p>
+</section>
 </main>
 
 <style>
+.hl{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:8px}
+.hl .vd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.hl .vd b{font-family:"Source Serif 4",Georgia,serif;font-size:24px}
+.hl ul{list-style:none;margin:10px 0 0;padding:0}.hl li{display:grid;grid-template-columns:12px minmax(0,7.5em) minmax(0,1fr);gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+.hl li i{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--mut)}.hl li i.g{background:var(--up)}.hl li i.r{background:var(--dn)}.hl li i.y{background:#d39b00}
+.hl li b{font-weight:600}.hl li span{color:var(--mut)}
+.nt{border-left:3px solid var(--sl);padding:2px 0 2px 12px;margin-top:10px;font-size:14px}.nt p{margin:6px 0}.nt .meta{font-size:12px;color:var(--mut)}.nt .src a{color:var(--sl);margin-right:10px;font-size:12px}
+.cal{list-style:none;margin:6px 0 0;padding:0}.cal li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.cal .dd{font-weight:700;line-height:1.2}.cal .dd span{display:block;font-weight:500;font-size:11px;color:var(--mut)}.cal .ev b{font-weight:600}.cal .ev .mut{display:block;font-size:12px;margin-top:2px}
+.cal li.past{opacity:.6}.cal .ct{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:6px;color:#fff;background:var(--mut);vertical-align:1px}.cal .ct.e{background:var(--sl)}.cal .ct.m{background:#b7791f}.cal .ct.f{background:var(--red)}
+.simf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.simf label{font-size:12px;color:var(--mut);font-weight:600}
+.simf input,.simf select{display:block;width:100%;margin-top:4px;height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:16px}
+.sbar{position:relative;height:10px;border-radius:5px;background:var(--pan);margin-top:4px}.sbar i{position:absolute;top:0;height:10px;border-radius:5px}.sbar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mut)}
+.inp{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:13px;padding:6px 0}
+.st{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;color:#fff}.st.g{background:var(--up)}.st.r{background:var(--dn)}.st.n{background:var(--mut)}
+</style>
+
+<style>
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs .wrap{display:grid;grid-template-columns:repeat(3,1fr);height:64px}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);height:64px}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);text-decoration:none}
 .tabs a svg{width:22px;height:22px}
 .tabs a[aria-current=page]{color:var(--ink)}.tabs a[aria-current=page] svg{color:var(--red)}
@@ -190,6 +245,7 @@ main{padding-bottom:96px}
   <a href="#markets" data-v="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Markets</a>
   <a href="#watchlist" data-v="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/></svg>Watchlist</a>
   <a href="#paper" data-v="paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Paper</a>
+  <a href="#fly" data-v="fly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c3 2.5 4.5 6 4.5 10.5L14 16h-4l-2.5-3.5C7.5 8 9 4.5 12 2z"/><circle cx="12" cy="9" r="1.6"/><path d="M10 16l-1 5 3-2 3 2-1-5"/></svg>FLY</a>
 </div></nav>
 
 <style>
@@ -403,7 +459,7 @@ function dateLbl(d,spanDays){const t=new Date(d+'T12:00');return spanDays<=120?t
 function lineChart(svg,data,color,fill,marks=[],c={},dts=[]){
   const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||data.length<2){svg.innerHTML='';return}
     const sec=(c.second||[]).length===data.length&&c.second.some(v=>v!=null)?c.second:null;
-    const all=data.concat(marks.map(m=>m.price),sec?sec.filter(v=>v!=null):[]);let mn=Math.min(...all),mx=Math.max(...all);
+    const lv=(c.levels||[]).filter(x=>x.v>0);const all=data.concat(marks.map(m=>m.price),sec?sec.filter(v=>v!=null):[],lv.map(x=>x.v));let mn=Math.min(...all),mx=Math.max(...all);
     const{t:ticks,st}=niceTicks(mn,mx,W<360?3:4);if(ticks.length){mn=Math.min(mn,ticks[0]);mx=Math.max(mx,ticks[ticks.length-1])}
     const r=mx-mn||1,top=marks.some(m=>m.tag)?26:8,bot=H-(dts.length?20:6),L=4,R=W-(W<360?46:54);
     const X=i=>L+i/(data.length-1)*(R-L-6)+3,Y=v=>top+(1-(v-mn)/r)*(bot-top);
@@ -417,7 +473,8 @@ function lineChart(svg,data,color,fill,marks=[],c={},dts=[]){
       return`<g><title>${esc(m.label)}</title>${tg}<line x1="${x}" x2="${x}" y1="${top}" y2="${bot}" stroke="${f}" stroke-dasharray="2 3" opacity=".55"/>${m.agg?`<circle cx="${x}" cy="${y}" r="8.5" fill="${c.bg||'#fff'}" stroke="${f}" stroke-width="2.5"/><text x="${x}" y="${y+3.6}" font-size="10" font-weight="800" text-anchor="middle" fill="${f}">${m.buy?'B':'S'}</text>`:`<circle cx="${x}" cy="${y}" r="9" fill="${f}" stroke="${c.bg||'#fff'}" stroke-width="2"/><text x="${x}" y="${y+3.6}" font-size="10" font-weight="700" text-anchor="middle" fill="#fff">${m.buy?'B':'S'}</text>`}</g>`}).join('');
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     let sp='';if(sec){let first=true;sp=sec.map((v,i)=>v==null?'':((first?(first=false,'M'):'L')+X(i).toFixed(1)+' '+Y(v).toFixed(1))).join('');sp=`<path d="${sp}" fill="none" stroke="${c.secondColor||'currentColor'}" stroke-width="1.6" stroke-dasharray="4 3"/>`}
-    svg.innerHTML=`${grid}<path d="${d}L${xy[xy.length-1][0]} ${bot}L${xy[0][0]} ${bot}Z" fill="${fill}"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>${sp}${mk}${xl}`;};
+    const lvs=lv.map(x=>`<line x1="${L}" x2="${R}" y1="${Y(x.v).toFixed(1)}" y2="${Y(x.v).toFixed(1)}" stroke="${x.color}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${L+4}" y="${(Y(x.v)-4).toFixed(1)}" font-size="10" font-weight="700" fill="${x.color}">${esc(x.label)}</text>`).join('');
+    svg.innerHTML=`${grid}${lvs}<path d="${d}L${xy[xy.length-1][0]} ${bot}L${xy[0][0]} ${bot}Z" fill="${fill}"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>${sp}${mk}${xl}`;};
   draw();return draw;
 }
 let chartDraw=null,cur=null;
@@ -485,7 +542,7 @@ function openStock(sym){
     `<div>Off ${s.hiFromCloses?'1-yr':'52w'} high<b class="num">${s.hi&&s.p?pct((s.p/s.hi-1)*100,1):'–'}</b></div><div>P/E<b class="num">${s.pe?s.pe.toFixed(1):'–'}</b></div><div>Market cap<b class="num">${s.cap?(s.cap>=1000?'$'+(s.cap/1000).toFixed(2)+'T':'$'+s.cap.toFixed(1)+'B'):'–'}</b></div>`;
   const pos=s.hi&&s.lo&&s.p?Math.max(0,Math.min(100,(s.p-s.lo)/(s.hi-s.lo)*100)):null;
   $('d-r').innerHTML=pos==null?'':`${s.hiFromCloses?'1-year closing':'52-week'} range<div class="ln"><i style="left:${pos}%"></i></div><div class="ends num"><span>${px(s.lo)}</span><span>${px(s.hi)}</span></div>`;
-  $('d-a').innerHTML=(a&&a.tgt?`<b>Analysts: ${esc(a.cons||'–')}</b>${a.n?` <span class="mut">(${esc(a.n)})</span>`:''}<div style="margin-top:4px">Mean target <b class="num">${px(a.tgt)}</b>, <span class="num ${cls(s.p?a.tgt/s.p-1:null)}">${s.p?pct((a.tgt/s.p-1)*100,0):'–'} from here</span>${a.lo&&a.hi?`<span class="mut num"> &middot; range ${px(a.lo)}–${px(a.hi)}</span>`:''}</div>`:(s.etf?'<span class="mut">Sector ETF: tracks the stocks in this part of the market.</span>':'<span class="mut">No analyst target on file for this ticker.</span>'))+(s.note?`<p style="margin:10px 0 0">${esc(s.note)}</p>`:'');
+  $('d-a').innerHTML=(a&&a.tgt?`<b>Analysts: ${esc(a.cons||'–')}</b>${a.n?` <span class="mut">(${esc(a.n)})</span>`:''}<div style="margin-top:4px">Mean target <b class="num">${px(a.tgt)}</b>, <span class="num ${cls(s.p?a.tgt/s.p-1:null)}">${s.p?pct((a.tgt/s.p-1)*100,0):'–'} from here</span>${a.lo&&a.hi?`<span class="mut num"> &middot; range ${px(a.lo)}–${px(a.hi)}</span>`:''}</div>`:(s.etf?'<span class="mut">Sector ETF: tracks the stocks in this part of the market.</span>':'<span class="mut">No analyst target on file for this ticker.</span>'))+(s.note?`<p style="margin:10px 0 0">${esc(s.note)}</p>`:'')+stockCats(sym);
   if(!$('sh').classList.contains('on'))lastFocus=document.activeElement;$('sh').classList.add('on');document.body.style.overflow='hidden';
   drawRange();if(!$('sh').dataset.f){$('sh').dataset.f=1;$('sh-x').focus()}
 }
@@ -614,19 +671,159 @@ function openPort(b){
 $('v-paper').addEventListener('click',e=>{if(e.target.closest('.lk'))return;if(e.target.closest('.hero'))openPort(book)});
 $('sh').addEventListener('click',e=>{const b=e.target.closest('.lk');if(b&&openSym&&openSym[0]==='@')openStock(b.dataset.s)});
 
+/* ---------- notes, catalysts, market health ---------- */
+const fmtD=d=>{const t=new Date(d+'T12:00');return isNaN(t)?esc(d):t.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const wkD=d=>{const t=new Date(d+'T12:00');return isNaN(t)?'':t.toLocaleDateString('en-US',{weekday:'short'})};
+const addDays=(d,n)=>new Date(new Date(d+'T12:00').getTime()+n*864e5).toLocaleDateString('en-CA');
+function notes(kind){return(D.notes||[]).slice(1).filter(r=>r[0]&&String(r[1]||'').trim().toLowerCase()===kind).map(r=>({d:toYmd(r[0]),t:r[2]||'',x:String(r[3]||''),src:String(r[4]||'').split(/\s+/).filter(u=>/^https:\/\//.test(u))})).sort((a,b)=>a.d<b.d?1:-1)}
+function noteHtml(n){return`<div class="nt"><b>${esc(n.t)}</b><div class="meta">${fmtD(n.d)} &middot; written by Claude after the close</div>${n.x.split(/\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}${n.src.length?`<div class="src">${n.src.slice(0,5).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Source ${i+1}</a>`).join('')}</div>`:''}</div>`}
+function cats(){return(D.cat||[]).slice(1).filter(r=>r[0]&&r[2]).map(r=>({d:toYmd(r[0]),t:String(r[1]||'').trim().toUpperCase().split(':').pop(),e:r[2],k:String(r[3]||'').trim(),x:r[4]||'',src:String(r[5]||'').split(/\s+/).filter(u=>/^https:\/\//.test(u))})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:1)}
+const isMkt=c=>!c.t||c.t==='MARKET'||c.t==='-';
+function catRow(c,td){const k=/earn/i.test(c.k)?'e':/fed|fomc/i.test(c.k+c.e)?'f':isMkt(c)?'m':'';
+  return`<li class="${c.d<td?'past':''}"><span class="dd num">${fmtD(c.d)}<span>${wkD(c.d)}${c.d===td?' &middot; today':''}</span></span><span class="ev">${c.k?`<span class="ct ${k}">${esc(c.k)}</span>`:''}${isMkt(c)?'':`<button class="lk" data-s="${esc(c.t)}">${esc(c.t)}</button> `}<b>${esc(c.e)}</b>${c.x?`<span class="mut">${esc(c.x)}</span>`:''}${c.src[0]?`<span class="mut"><a href="${esc(c.src[0])}" target="_blank" rel="noopener" style="color:var(--sl)">Source</a></span>`:''}</span></li>`}
+let calF='all';
+function renderCal(){const el=$('mk-cal');if(!D.cat){el.innerHTML='';return}const td=today(),all=cats();
+  const list=all.filter(c=>c.d>=addDays(td,-2)&&c.d<=addDays(td,45)&&(calF==='all'||(calF==='mkt')===isMkt(c)));
+  el.innerHTML=list.length?list.slice(0,40).map(c=>catRow(c,td)).join(''):`<li class="mut" style="display:block">${all.length?'Nothing in the next six weeks for this filter.':'The calendar fills in after Claude’s first after-close run.'}</li>`}
+$('mk-cf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;calF=b.dataset.c;for(const x of $('mk-cf').children)x.setAttribute('aria-pressed',x===b);renderCal()});
+$('v-markets').addEventListener('click',e=>{const b=e.target.closest('.cal .lk');if(b){e.stopPropagation();openStock(b.dataset.s)}},true);
+function stockCats(sym){if(!D.cat)return'';const td=today(),l=cats().filter(c=>c.t===sym&&c.d>=addDays(td,-7)).slice(0,5);
+  return l.length?`<div style="margin-top:12px"><b>Catalysts</b><ul class="cal">${l.map(c=>catRow({...c,t:'MARKET'},td)).join('')}</ul></div>`:''}
+function sym2(t){return stocks().find(x=>x.sym===t)||sectors().find(x=>x.sym===t)||null}
+const ma=(cl,n)=>cl.length>=n?cl.slice(-n).reduce((a,b)=>a+b,0)/n:null;
+function health(){
+  const g=t=>sym2(t),out=[];
+  const vs50=(t,lab,good,bad,txt)=>{const s=g(t);if(!s||!s.p)return;const m=ma(s.cl,50);if(!m)return;const d=(s.p/m-1)*100;out.push({t,lab,s:d>good?1:d<bad?-1:0,txt:`${t} ${pct(d,1)} vs its 50-day average${txt?'; '+txt:''}`})};
+  const hy=g('HYG');if(hy&&hy.p){const m=ma(hy.cl,50),d=m?(hy.p/m-1)*100:null;if(d!=null)out.push({t:'HYG',lab:'Credit',s:d>0&&(hy.m??0)>-1?1:d<-1||(hy.m??0)<-2?-1:0,txt:`Junk bonds ${pct(d,1)} vs 50-day, ${pct(hy.m,1)} in a month. Credit cracks often come before stocks.`})}
+  const r=g('RSP'),sp=g('SPY');if(r&&sp&&r.m!=null&&sp.m!=null){const d=r.m-sp.m;out.push({t:'RSP',lab:'Breadth',s:d>0.5?1:d<-2?-1:0,txt:`Equal-weight S&P ${d>=0?'ahead of':'behind'} the cap-weighted index by ${Math.abs(d).toFixed(1)} pts this month. ${d<0?'Gains are narrow.':'Gains are broad.'}`})}
+  vs50('IWM','Small caps',1,-3,'small companies feel tighter money first');
+  const vx=g('VIX');if(vx&&vx.p)out.push({t:'VIX',lab:'Fear gauge',s:vx.p<17?1:vx.p>25?-1:0,txt:`VIX ${vx.p.toFixed(1)}: ${vx.p<17?'calm':vx.p>25?'stressed (above 25)':'jittery (17 to 25)'}.`});
+  vs50('KRE','Regional banks',1,-4,'');
+  vs50('IYT','Transports',1,-4,'goods moving through the economy');
+  const cu=g('CPER'),au=g('GLD');if(cu&&au&&cu.m!=null&&au.m!=null){const d=cu.m-au.m;out.push({t:'CPER',lab:'Copper vs gold',s:d>0?1:d<-5?-1:0,txt:`Copper ${d>=0?'beating':'trailing'} gold by ${Math.abs(d).toFixed(1)} pts this month (growth bets vs safety).`})}
+  const uu=g('UUP');if(uu&&uu.m!=null)out.push({t:'UUP',lab:'Dollar',s:uu.m<0?1:uu.m>2.5?-1:0,txt:`Dollar ${pct(uu.m,1)} in a month. A fast-rising dollar tightens money worldwide.`});
+  const tl=g('TLT');if(tl&&tl.m!=null)out.push({t:'TLT',lab:'Long bonds',s:Math.abs(tl.m)<3?1:tl.m<-4||tl.m>5?-1:0,txt:`Long Treasuries ${pct(tl.m,1)} in a month. ${tl.m<-4?'Yields jumping.':tl.m>5?'A rush to safety.':'Rates steady.'}`});
+  const bt=g('IBIT');if(bt&&bt.m!=null)out.push({t:'IBIT',lab:'Bitcoin',s:bt.m>0?1:bt.m<-15?-1:0,txt:`Bitcoin fund ${pct(bt.m,1)} in a month: speculative risk appetite.`});
+  return out}
+function renderHealth(){const el=$('mk-hl'),h=health();if(h.length<4){el.innerHTML='<div class="card mut">Market health appears once the watchlist loads.</div>';return}
+  const sc=h.reduce((a,b)=>a+b.s,0)/h.length,good=h.filter(x=>x.s>0).length,bad=h.filter(x=>x.s<0).length;
+  const v=sc>=0.4?['Healthy','g','Most gauges point to a market that is taking risk comfortably.']:sc>=0?['Mixed','y','Some gauges are fine, some are flashing caution.']:sc>=-0.4?['Weakening','y','More warning lights than green ones. Worth caution on new buys.']:['Stressed','r','Most gauges show stress. Historically a time for smaller positions.'];
+  el.innerHTML=`<div class="hl"><div class="vd"><i class="dot" style="width:12px;height:12px;background:var(--${v[1]==='g'?'up':v[1]==='r'?'dn':'mut'});${v[1]==='y'?'background:#d39b00':''}"></i><b>${v[0]}</b><span class="mut num">${good} green, ${bad} red of ${h.length}</span></div><div class="mut" style="font-size:13px;margin-top:4px">${v[2]}</div><ul>${h.map(x=>`<li data-s="${esc(x.t)}"><i class="${x.s>0?'g':x.s<0?'r':'y'}"></i><b>${esc(x.lab)}</b><span>${esc(x.txt)}</span></li>`).join('')}</ul></div><p class="foot">Worked out on your phone from the market-signal stocks on your watchlist. Tap a row for its chart. A summary, not a forecast.</p>`}
+$('mk-hl').addEventListener('click',e=>{const li=e.target.closest('li[data-s]');if(li)openStock(li.dataset.s)});
+function renderDaily(){const n=notes('daily');$('mk-nt').innerHTML=n.length?noteHtml(n[0])+(n.length>1?`<details style="margin-top:10px;font-size:13px"><summary style="cursor:pointer;color:var(--sl);font-weight:600">Earlier days</summary>${n.slice(1,6).map(noteHtml).join('')}</details>`:''):'<div class="card mut">Claude writes a short “what moved and why” after each trading day’s close.</div>'}
+
+/* ---------- FLY deep dive ---------- */
+function v6Score(cal,fly,vixMap,btcMap){
+  const N=cal.length,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const win=(a,i,w)=>a.slice(Math.max(0,i-w+1),i+1).filter(v=>v!=null&&isFinite(v));
+  const zs=(a,w=120,mn=40)=>a.map((v,i)=>{if(v==null||!isFinite(v))return null;const s=win(a,i,w);if(s.length<mn)return null;const m=mean(s);const sd=Math.sqrt(s.reduce((x,y)=>x+(y-m)**2,0)/(s.length-1));return sd?(v-m)/sd:null});
+  const clip=v=>v==null?null:Math.max(-3,Math.min(3,v));
+  const btc=cal.map(d=>btcMap[d]??null),vix=cal.map(d=>vixMap[d]??null);
+  const mr=(a,n)=>a.map((v,i)=>{if(v==null)return null;const s=win(a,i,n);return s.length>=Math.floor(n*.6)?v/mean(s)-1:null});
+  const zb=zs(mr(btc,20)).map(clip),cB=new Array(N).fill(null);for(let i=1;i<N;i++)cB[i]=zb[i-1];
+  const cF=zs(vix).map(clip);
+  const c=cal.map(d=>fly[d]?fly[d].c:null),h=cal.map(d=>fly[d]?fly[d].h:null),l=cal.map(d=>fly[d]?fly[d].l:null);
+  const clv=c.map((v,i)=>v==null||h[i]==l[i]?null:(2*v-h[i]-l[i])/(h[i]-l[i]));
+  const cC=clv.map((v,i)=>{if(i<4)return null;const s=clv.slice(i-4,i+1);return s.some(x=>x==null)?null:clip(4*mean(s))});
+  const lr=c.map((v,i)=>i&&v!=null&&c[i-1]!=null?Math.log(v/c[i-1]):null);
+  const sk=s=>{const n=s.length,m=mean(s),sd=Math.sqrt(s.reduce((x,y)=>x+(y-m)**2,0)/(n-1));return!sd||n<3?null:n/((n-1)*(n-2))*s.reduce((x,y)=>x+((y-m)/sd)**3,0)};
+  const cS=lr.map((v,i)=>{const s=win(lr,i,20);return s.length>=15?clip(1.5*sk(s)):null});
+  const raw=cal.map((_,i)=>{const p=[cB[i],cF[i],cC[i],cS[i]].filter(v=>v!=null);return p.length?mean(p):null});
+  const score=raw.map((_,i)=>{const s=raw.slice(Math.max(0,i-2),i+1).filter(v=>v!=null);return s.length?mean(s):null});
+  return{score,btc:cB,fear:cF,clv:cC,skew:cS}}
+let FD=null,flDraw=null,flRange='126',FS={b:17.5,s:22,x:14.5,f:'ipo'};
+try{const v=JSON.parse(localStorage.getItem('sd-fly')||'null');if(v)FS={...FS,...v};flRange=localStorage.getItem('sd-flr')||flRange}catch(e){}
+function flyData(){
+  if(!D.fly)return null;if(FD&&FD.src===D.fly&&FD.live===(sym2('FLY')||{}).p)return FD;
+  const R={};for(const r of D.fly)if(r[0])R[String(r[0]).trim()]=String(r[1]||'').split(',');
+  const dt=R['FLY dates']||[];if(dt.length<30)return null;
+  const n=k=>(R[k]||[]).map(Number),F={src:D.fly,dt,o:n('FLY open'),h:n('FLY high'),l:n('FLY low'),c:n('FLY close'),v:n('FLY volume')};
+  const td=today(),live=sym2('FLY');F.live=live&&live.p;
+  if(live&&live.p&&dt[dt.length-1]===td){const i=dt.length-1;F.c[i]=live.p;F.h[i]=Math.max(F.h[i],live.p);F.l[i]=Math.min(F.l[i],live.p)}
+  const vix={},btc={},fm={};(R['VIX dates']||[]).forEach((d,i)=>vix[d]=+R['VIX close'][i]);(R['BTC dates']||[]).forEach((d,i)=>btc[d]=+R['BTC close'][i]);
+  const vx=sym2('VIX');if(vx&&vx.p&&vix[td]==null)vix[td]=vx.p;
+  dt.forEach((d,i)=>fm[d]={c:F.c[i],h:F.h[i],l:F.l[i]});
+  const cal=[...new Set([...Object.keys(vix),...dt])].sort().filter(d=>d<=td);
+  const o=v6Score(cal,fm,vix,btc),ix={};cal.forEach((d,i)=>ix[d]=i);
+  F.sig={};for(const k of['score','btc','fear','clv','skew'])F.sig[k]=dt.map(d=>o[k][ix[d]]);
+  let pos=0;F.rule=[];F.pos=dt.map((d,i)=>{const s=F.sig.score[i];if(s!=null){if(!pos&&s>0.3){pos=1;F.rule.push({i,in:true})}else if(pos&&s<-0.3){pos=0;F.rule.push({i,in:false})}}return pos});
+  return FD=F}
+function flySim(F,b,s,x,i0){let cash=1000,sh=0,ent=0,inv=0,peak=1000,mdd=0;const tr=[],N=F.c.length;
+  for(let i=i0;i<N;i++){const o=F.o[i],h=F.h[i],l=F.l[i];let sold=false;
+    if(sh){if(x>0&&l<=x){const p=Math.min(o,x);cash=sh*p;tr.push({i,buy:false,p,why:'stop',pl:p/ent-1});sh=0;sold=true}
+      else if(h>=s){const p=Math.max(o,s);cash=sh*p;tr.push({i,buy:false,p,why:'target',pl:p/ent-1});sh=0;sold=true}}
+    if(!sh&&!sold&&l<=b){const p=Math.min(o,b);if(!(x>0&&p<=x)){sh=cash/p;ent=p;cash=0;tr.push({i,buy:true,p});
+      if(x>0&&l<=x){cash=sh*x;tr.push({i,buy:false,p:x,why:'stop',pl:x/ent-1});sh=0}}}
+    const v=cash+sh*F.c[i];if(sh)inv++;peak=Math.max(peak,v);mdd=Math.min(mdd,v/peak-1)}
+  const hold=1000*F.c[N-1]/F.o[i0];let hp=0,hm=0;for(let i=i0;i<N;i++){hp=Math.max(hp,F.c[i]);hm=Math.min(hm,F.c[i]/hp-1)}
+  return{val:cash+sh*F.c[N-1],tr,inv,days:N-i0,mdd,open:sh>0,ent,hold,hmdd:hm}}
+function zoneVisits(F,b){const out=[],N=F.l.length;
+  for(let i=5;i<N;i++){if(F.l[i]<=b&&F.l.slice(i-5,i).every(v=>v>b)){
+    const f=k=>i+k<N?(F.c[i+k]/b-1)*100:null,lo=Math.min(...F.l.slice(i,i+20)),hi=Math.max(...F.h.slice(i,i+40));
+    out.push({i,d:F.dt[i],low:F.l[i],lo,hi,r5:f(5),r10:f(10),r20:f(20),up:(hi/b-1)*100,dn:(lo/b-1)*100})}}
+  return out}
+function renderFly(){
+  const F=flyData();if(!F){$('fl-h').textContent=D.fly?'FLY history unavailable':'Loading FLY…';return}
+  const N=F.c.length,p=F.c[N-1],live=sym2('FLY'),d=live&&live.d!=null?live.d:(p/F.c[N-2]-1)*100,css=getComputedStyle(document.body);
+  const b=+FS.b||0,s=+FS.s||0,x=+FS.x||0;
+  const sc=F.sig.score,last=sc.map((v,i)=>[v,i]).filter(z=>z[0]!=null).pop(),state=last?(last[0]>0.3?'STRONG':last[0]<-0.3?'WEAK':'NEUTRAL'):'–';
+  $('fl-h').textContent=`FLY $${px(p)}, ${b&&p>b?`${pct((p/b-1)*100,0).replace('+','')} above your buy level`:b?'at or below your buy level':''}`;
+  $('fl-s').innerHTML=`<span class="${cls(d)}">${pct(d)} today</span>. Signal v6 <b>${state}</b> (${last?(last[0]>=0?'+':'−')+Math.abs(last[0]).toFixed(2):'–'}). Listed Aug 7, 2025 at about $70; low since listing $${px(Math.min(...F.l))}.`;
+  // chart
+  for(const bt of $('fl-seg').children)bt.setAttribute('aria-pressed',bt.dataset.r===flRange?'true':'false');
+  const n=+flRange,st=n&&N>n+1?N-(n+1):0,data=F.c.slice(st),dts=F.dt.slice(st);
+  const i0=FS.f==='ipo'?0:Math.max(0,F.dt.findIndex(z=>z>=addDays(today(),-(+FS.f))));
+  const r=flySim(F,b,s,x,i0);
+  const marks=r.tr.filter(t=>t.i>=st).map(t=>({i:t.i-st,price:t.p,buy:t.buy,label:`Tester ${t.buy?'buys':'sells'} ${F.dt[t.i]} at ${px(t.p)}`}));
+  const chg=(data[data.length-1]/data[0]-1)*100,col=css.getPropertyValue(chg<0?'--dn':'--up');
+  $('fl-rc').innerHTML=`<span class="${cls(chg)}">${pct(chg,1)}</span> <span class="mut" style="font-weight:400">over ${n?{63:'3 months',126:'6 months',252:'1 year'}[n]:'all history since listing'}</span><span class="mk"><i class="b"></i>Tester buy <i class="s"></i>Tester sell</span>`;
+  flDraw=lineChart($('fl-c'),data,col,`color-mix(in srgb,${col} 12%,transparent)`,marks,{up:css.getPropertyValue('--up'),dn:css.getPropertyValue('--dn'),bg:css.getPropertyValue('--bg'),line:css.getPropertyValue('--line'),levels:[{v:s,color:css.getPropertyValue('--sl'),label:'Sell '+px(s)},{v:b,color:css.getPropertyValue('--up'),label:'Buy '+px(b)},{v:x,color:css.getPropertyValue('--dn'),label:'Stop '+px(x)}]},dts);
+  // simulator
+  const wins=r.tr.filter(t=>!t.buy&&t.pl>0).length,sells=r.tr.filter(t=>!t.buy),stops=sells.filter(t=>t.why==='stop').length;
+  const ret=(r.val/1000-1)*100,hr=(r.hold/1000-1)*100;
+  $('fs-out').innerHTML=(s<=b?'<div class="dn" style="font-weight:600">Set the sell level above the buy level.</div>':'')+`<div class="t"><b class="num ${cls(ret)}">${usd(r.val)} <span style="font-size:14px">${pct(ret,1)}</span></b><span class="mut num">hold: ${usd(r.hold)} (${pct(hr,0)})</span></div>
+   <div class="g"><div>Round trips<b class="num">${sells.length}</b></div><div>Winners<b class="num">${sells.length?wins+' of '+sells.length:'–'}</b></div><div>Stopped out<b class="num">${stops}</b></div><div>Days invested<b class="num">${Math.round(r.inv/r.days*100)}%</b></div><div>Worst drop<b class="num dn">${pct(r.mdd*100,0)}</b></div><div>Hold's worst<b class="num dn">${pct(r.hmdd*100,0)}</b></div></div>
+   <div style="margin-top:10px;font-size:13px">${r.open?`<b>Holding now</b> since ${fmtD(F.dt[r.tr[r.tr.length-1].i])} at ${px(r.ent)} (${pct((p/r.ent-1)*100,1)}).`:`<b>In cash now.</b> ${b&&p>b?`It would buy on a dip to $${px(b)}, ${pct((b/p-1)*100,1).replace('−','')} below here.`:''}`}</div>
+   ${r.tr.length?`<details><summary>Every tester trade</summary>${r.tr.slice().reverse().map(t=>`<div class="trow"><span class="${t.buy?'up':'dn'}" style="font-weight:700">${t.buy?'Buy':'Sell'}</span><span class="num">${fmtD(F.dt[t.i])} ’${F.dt[t.i].slice(2,4)}${t.buy?'':` <span class="mut">${t.why}</span>`}</span><span class="num">${px(t.p)}</span><span class="num ${t.buy?'':cls(t.pl)}">${t.buy?'':pct(t.pl*100,0)}</span></div>`).join('')}</details>`:''}
+   <div class="mut" style="font-size:12px;margin-top:8px">Fills at your level, or at the open if FLY gaps past it. No trading costs or taxes. Daily bars only, so the order of a day's high and low is unknown; a stop is checked first.</div>`;
+  // zone visits
+  const zv=zoneVisits(F,b),held=zv.filter(z=>!x||z.lo>x).length;
+  $('fz-h').textContent=`Visits to $${px(b)} and below`;
+  $('fz-s').innerHTML=zv.length?`FLY has dipped to your buy level ${zv.length} time${zv.length>1?'s':''} after at least a week above it. ${x?`The low stayed above your $${px(x)} stop within 20 days in ${held} of ${zv.length}.`:''} Returns are measured from $${px(b)}.`:'FLY has not traded at this level since listing.';
+  $('fz-t').innerHTML=zv.length?`<thead><tr><th>Date</th><th>Low</th><th>Lowest 20d</th><th>+10 days</th><th>+20 days</th><th>Best 40d</th></tr></thead><tbody>${zv.map(z=>`<tr><td class="num">${fmtD(z.d)} ’${z.d.slice(2,4)}</td><td class="num">${px(z.low)}</td><td class="num ${x&&z.lo<=x?'dn':''}">${px(z.lo)}</td><td class="num ${cls(z.r10)}">${z.r10==null?'–':pct(z.r10,0)}</td><td class="num ${cls(z.r20)}">${z.r20==null?'–':pct(z.r20,0)}</td><td class="num up">${pct(z.up,0)}</td></tr>`).join('')}</tbody>`:'';
+  // signal
+  const li=last?last[1]:N-1,inp=[['Bitcoin trend','btc'],['Fear (VIX)','fear'],['Closing strength','clv'],['Jump skew','skew']];
+  const sw=F.rule.slice(-6).reverse(),pos=F.pos[N-1],since=F.rule.length?F.rule[F.rule.length-1]:null;
+  $('fv-c').innerHTML=last?`<div class="t"><span><span class="st ${state==='STRONG'?'g':state==='WEAK'?'r':'n'}">${state}</span> <b class="num" style="margin-left:6px">${(last[0]>=0?'+':'−')+Math.abs(last[0]).toFixed(2)}</b></span><span class="mut num">${fmtD(F.dt[li])}</span></div>
+    ${inp.map(([lab,k])=>{const v=F.sig[k][li];return`<div class="inp"><span>${lab}</span><div class="sbar">${v==null?'':`<i style="background:var(--${v>=0?'up':'dn'});left:${v>=0?50:50+v/3*50}%;width:${Math.abs(v)/3*50}%"></i>`}</div><span class="num ${cls(v)}" style="text-align:right">${v==null?'–':(v>=0?'+':'−')+Math.abs(v).toFixed(2)}</span></div>`}).join('')}
+    <div style="margin-top:8px;font-size:13px"><b>Rule: ${pos?'IN':'OUT'}</b>${since?` since ${fmtD(F.dt[since.i])} ’${F.dt[since.i].slice(2,4)} at ${px(F.c[since.i])}`:''}. In above +0.30, out below −0.30.</div>
+    <details><summary>Recent rule switches</summary>${sw.map(z=>`<div class="trow" style="grid-template-columns:3em minmax(0,1fr) auto"><span class="${z.in?'up':'dn'}" style="font-weight:700">${z.in?'In':'Out'}</span><span class="num">${fmtD(F.dt[z.i])} ’${F.dt[z.i].slice(2,4)}</span><span class="num">${px(F.c[z.i])}</span></div>`).join('')}</details>
+    <div class="mut" style="font-size:12px;margin-top:8px">Research expectation: 0 to 20 points a year of timing value, not the +97 of FLY's own back-test. Even when STRONG, FLY rose only about half the time; the edge is in skipping WEAK stretches.</div>`:'<span class="mut">Not enough history yet.</span>';
+  // notes, catalysts, stats
+  const fn=notes('fly');$('fl-nt').innerHTML=fn.length?noteHtml(fn[0])+(fn.length>1?`<details style="margin-top:10px;font-size:13px"><summary style="cursor:pointer;color:var(--sl);font-weight:600">Earlier notes</summary>${fn.slice(1,6).map(noteHtml).join('')}</details>`:''):'<div class="card mut">Claude writes a FLY note after each trading day’s close: what moved it, news, the signal and where it sits against your levels.</div>';
+  const td=today(),fc=cats().filter(c=>c.t==='FLY'&&c.d>=addDays(td,-3));$('fl-cal').innerHTML=fc.length?fc.slice(0,10).map(c=>catRow({...c,t:'MARKET'},td)).join(''):'<li class="mut" style="display:block">No FLY events on the calendar yet.</li>';
+  const lr=F.c.slice(-61).map((v,i,a)=>i?Math.abs(v/a[i-1]-1)*100:null).filter(v=>v!=null),avg=lr.reduce((a,b)=>a+b,0)/lr.length;
+  const band=(lo,hi)=>F.c.filter(v=>v>=lo&&v<hi).length,yr=F.c.slice(-252);
+  $('fl-st').innerHTML=`<div>Typical daily move<b class="num">${avg.toFixed(1)}%</b></div><div>Days closed under $18<b class="num">${band(0,18)} of ${N}</b></div><div>Days closed $18–22<b class="num">${band(18,22)}</b></div><div>1-year high<b class="num">${px(Math.max(...yr))}</b></div><div>1-year low<b class="num">${px(Math.min(...yr))}</b></div><div>Avg volume 20d<b class="num">${(F.v.slice(-20).reduce((a,b)=>a+b,0)/20/1e6).toFixed(1)}M</b></div>`;
+}
+$('fl-seg').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;flRange=bt.dataset.r;try{localStorage.setItem('sd-flr',flRange)}catch(er){}renderFly()});
+for(const[id,k]of[['fs-b','b'],['fs-s','s'],['fs-x','x'],['fs-f','f']]){const el=$(id);el.value=FS[k];el.addEventListener(k==='f'?'change':'input',()=>{FS[k]=k==='f'?el.value:Math.max(0,+el.value||0);try{localStorage.setItem('sd-fly',JSON.stringify(FS))}catch(er){}renderFly()})}
+$('v-fly').addEventListener('click',e=>{const bt=e.target.closest('.lk');if(bt)openStock(bt.dataset.s)});
+function renderExtras(){renderHealth();renderDaily();renderCal();renderFly()}
+
 /* ---------- shell ---------- */
 function render(){
-  renderMarkets();renderWatch();renderPaper();
+  renderMarkets();renderWatch();renderPaper();try{renderExtras()}catch(e){console.error(e)}
   if(openSym)openSym[0]==='@'?openPort(openSym.slice(1)):openStock(openSym);
   if(stored){const t=new Date(stored);$('fresh').innerHTML=`Updated ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}<br>prices ~20 min delayed`}
 }
-const VIEWS={markets:'markets',watchlist:'watch',paper:'paper'};
+const VIEWS={markets:'markets',watchlist:'watch',paper:'paper',fly:'fly'};
 function route(){const h=(location.hash||'').slice(1),v=VIEWS[h]||'markets';
   for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id==='v-'+v);
   for(const a of document.querySelectorAll('.tabs a'))a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
-  window.scrollTo(0,0);}
+  window.scrollTo(0,0);if(v==='fly')requestAnimationFrame(()=>flDraw&&flDraw());}
 window.addEventListener('hashchange',()=>{if(openSym)closeSheet();route()});route();
-const ro=new ResizeObserver(()=>{chartDraw&&chartDraw();ppDraw&&ppDraw()});ro.observe(document.body);
+const ro=new ResizeObserver(()=>{chartDraw&&chartDraw();ppDraw&&ppDraw();flDraw&&flDraw()});ro.observe(document.body);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 

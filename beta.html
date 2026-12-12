@@ -767,8 +767,8 @@ function renderFly(){
   const N=F.c.length,p=F.c[N-1],live=sym2('FLY'),d=live&&live.d!=null?live.d:(p/F.c[N-2]-1)*100,css=getComputedStyle(document.body);
   const b=+FS.b||0,s=+FS.s||0,x=+FS.x||0;
   const sc=F.sig.score,last=sc.map((v,i)=>[v,i]).filter(z=>z[0]!=null).pop(),state=last?(last[0]>0.3?'STRONG':last[0]<-0.3?'WEAK':'NEUTRAL'):'–';
-  $('fl-h').textContent=`FLY ${px(p)}, ${b&&p>b?`${pct((p/b-1)*100,0).replace('+','')} above your buy level`:b?'at or below your buy level':''}`;
-  $('fl-s').innerHTML=`<span class="${cls(d)}">${pct(d)} today</span>. Signal v6 <b>${state}</b> (${last?(last[0]>=0?'+':'−')+Math.abs(last[0]).toFixed(2):'–'}). Listed Aug 7, 2025 at about $70; low since listing ${px(Math.min(...F.l))}.`;
+  $('fl-h').textContent=`FLY $${px(p)}, ${b&&p>b?`${pct((p/b-1)*100,0).replace('+','')} above your buy level`:b?'at or below your buy level':''}`;
+  $('fl-s').innerHTML=`<span class="${cls(d)}">${pct(d)} today</span>. Signal v6 <b>${state}</b> (${last?(last[0]>=0?'+':'−')+Math.abs(last[0]).toFixed(2):'–'}). Listed Aug 7, 2025 at about $70; low since listing $${px(Math.min(...F.l))}.`;
   // chart
   for(const bt of $('fl-seg').children)bt.setAttribute('aria-pressed',bt.dataset.r===flRange?'true':'false');
   const n=+flRange,st=n&&N>n+1?N-(n+1):0,data=F.c.slice(st),dts=F.dt.slice(st);
@@ -783,13 +783,13 @@ function renderFly(){
   const ret=(r.val/1000-1)*100,hr=(r.hold/1000-1)*100;
   $('fs-out').innerHTML=(s<=b?'<div class="dn" style="font-weight:600">Set the sell level above the buy level.</div>':'')+`<div class="t"><b class="num ${cls(ret)}">${usd(r.val)} <span style="font-size:14px">${pct(ret,1)}</span></b><span class="mut num">hold: ${usd(r.hold)} (${pct(hr,0)})</span></div>
    <div class="g"><div>Round trips<b class="num">${sells.length}</b></div><div>Winners<b class="num">${sells.length?wins+' of '+sells.length:'–'}</b></div><div>Stopped out<b class="num">${stops}</b></div><div>Days invested<b class="num">${Math.round(r.inv/r.days*100)}%</b></div><div>Worst drop<b class="num dn">${pct(r.mdd*100,0)}</b></div><div>Hold's worst<b class="num dn">${pct(r.hmdd*100,0)}</b></div></div>
-   <div style="margin-top:10px;font-size:13px">${r.open?`<b>Holding now</b> since ${fmtD(F.dt[r.tr[r.tr.length-1].i])} at ${px(r.ent)} (${pct((p/r.ent-1)*100,1)}).`:`<b>In cash now.</b> ${b&&p>b?`It would buy on a dip to ${px(b)}, ${pct((b/p-1)*100,1).replace('−','')} below here.`:''}`}</div>
+   <div style="margin-top:10px;font-size:13px">${r.open?`<b>Holding now</b> since ${fmtD(F.dt[r.tr[r.tr.length-1].i])} at ${px(r.ent)} (${pct((p/r.ent-1)*100,1)}).`:`<b>In cash now.</b> ${b&&p>b?`It would buy on a dip to $${px(b)}, ${pct((b/p-1)*100,1).replace('−','')} below here.`:''}`}</div>
    ${r.tr.length?`<details><summary>Every tester trade</summary>${r.tr.slice().reverse().map(t=>`<div class="trow"><span class="${t.buy?'up':'dn'}" style="font-weight:700">${t.buy?'Buy':'Sell'}</span><span class="num">${fmtD(F.dt[t.i])} ’${F.dt[t.i].slice(2,4)}${t.buy?'':` <span class="mut">${t.why}</span>`}</span><span class="num">${px(t.p)}</span><span class="num ${t.buy?'':cls(t.pl)}">${t.buy?'':pct(t.pl*100,0)}</span></div>`).join('')}</details>`:''}
    <div class="mut" style="font-size:12px;margin-top:8px">Fills at your level, or at the open if FLY gaps past it. No trading costs or taxes. Daily bars only, so the order of a day's high and low is unknown; a stop is checked first.</div>`;
   // zone visits
   const zv=zoneVisits(F,b),held=zv.filter(z=>!x||z.lo>x).length;
-  $('fz-h').textContent=`Visits to ${px(b)} and below`;
-  $('fz-s').innerHTML=zv.length?`FLY has dipped to your buy level ${zv.length} time${zv.length>1?'s':''} after at least a week above it. ${x?`The low stayed above your ${px(x)} stop within 20 days in ${held} of ${zv.length}.`:''} Returns are measured from ${px(b)}.`:'FLY has not traded at this level since listing.';
+  $('fz-h').textContent=`Visits to $${px(b)} and below`;
+  $('fz-s').innerHTML=zv.length?`FLY has dipped to your buy level ${zv.length} time${zv.length>1?'s':''} after at least a week above it. ${x?`The low stayed above your $${px(x)} stop within 20 days in ${held} of ${zv.length}.`:''} Returns are measured from $${px(b)}.`:'FLY has not traded at this level since listing.';
   $('fz-t').innerHTML=zv.length?`<thead><tr><th>Date</th><th>Low</th><th>Lowest 20d</th><th>+10 days</th><th>+20 days</th><th>Best 40d</th></tr></thead><tbody>${zv.map(z=>`<tr><td class="num">${fmtD(z.d)} ’${z.d.slice(2,4)}</td><td class="num">${px(z.low)}</td><td class="num ${x&&z.lo<=x?'dn':''}">${px(z.lo)}</td><td class="num ${cls(z.r10)}">${z.r10==null?'–':pct(z.r10,0)}</td><td class="num ${cls(z.r20)}">${z.r20==null?'–':pct(z.r20,0)}</td><td class="num up">${pct(z.up,0)}</td></tr>`).join('')}</tbody>`:'';
   // signal
   const li=last?last[1]:N-1,inp=[['Bitcoin trend','btc'],['Fear (VIX)','fear'],['Closing strength','clv'],['Jump skew','skew']];
