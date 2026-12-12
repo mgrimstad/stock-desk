@@ -89,8 +89,11 @@ main{padding-bottom:96px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mut)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.srch{display:flex;gap:8px;margin:14px 0 4px}.srch input{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:15px;text-transform:uppercase}.srch input::placeholder{text-transform:none;color:var(--mut)}
+.srch{display:flex;gap:8px;margin:14px 0 4px}.srch input{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:16px}.srch input::placeholder{color:var(--mut)}
 .srch button,.dact button{height:42px;padding:0 16px;border-radius:12px;border:0;background:var(--sl);color:#fff;font:inherit;font-weight:600;font-size:14px}.srch button:disabled{opacity:.6}
+.sug{list-style:none;margin:6px 0 0;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.12)}.sug:empty{display:none}
+.sug button{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;width:100%;padding:11px 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left}
+.sug button:hover,.sug button.on{background:var(--pan)}.sug b{font-size:15px}.sug .nm{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sug .tg{font-size:11px;font-weight:600;color:var(--up)}
 .srm{min-height:18px;font-size:13px;color:var(--mut)}.srm.err{color:var(--dn);font-weight:600}
 .dact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 2px;font-size:13px}.dact:empty{display:none}.dact select{height:42px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:14px}
 .dact button.ghost{background:transparent;color:var(--dn);border:1px solid var(--line)}.dact .msg{flex-basis:100%;color:var(--mut)}
@@ -110,7 +113,8 @@ main{padding-bottom:96px}
   <p class="kick">Watchlist</p>
   <h1 id="wl-h">Loading watchlist&hellip;</h1>
   <p class="sub" id="wl-s"></p>
-  <form class="srch" id="wl-f" role="search"><input id="wl-q" placeholder="Look up any stock, e.g. XOM" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="Ticker"><button id="wl-go">Look up</button></form>
+  <form class="srch" id="wl-f" role="search"><input id="wl-q" placeholder="Ticker or company, e.g. Exxon" autocomplete="off" autocapitalize="off" role="combobox" aria-autocomplete="list" aria-controls="wl-sg" aria-expanded="false" spellcheck="false" enterkeyhint="search" aria-label="Ticker"><button id="wl-go">Look up</button></form>
+  <ul class="sug" id="wl-sg" role="listbox" aria-label="Suggestions"></ul>
   <div class="srm" id="wl-m" aria-live="polite"></div>
   <div class="chips" id="wl-g" role="group" aria-label="Group"></div>
   <div class="sortb"><span id="wl-n"></span><button id="wl-sort">Sort: Today %</button></div>
@@ -343,11 +347,38 @@ async function lookUp(t){
   const bare=t.split(':').pop();
   if(stocks().some(x=>x.sym===bare)){$('wl-m').textContent='';$('wl-m').className='srm';openStock(bare);return}
   $('wl-go').disabled=true;$('wl-m').className='srm';$('wl-m').textContent=`Looking up ${t}…`;
-  try{const j=await act({action:'lookup',ticker:t});const s=rowStock(j.row,[j.week&&j.week[0]||'',j.week&&j.week[1]||'','']);s.g='Not on your watchlist';s.lookedUp=t;
+  try{let j;try{j=await act({action:'lookup',ticker:t})}catch(e){const alt=e.message==='not found'&&exPrefix(t);if(!alt)throw e;j=await act({action:'lookup',ticker:alt});t=alt}const s=rowStock(j.row,[j.week&&j.week[0]||'',j.week&&j.week[1]||'','']);s.g='Not on your watchlist';s.lookedUp=t;
     LOOK[s.sym]=s;$('wl-m').textContent='';$('wl-q').value='';openStock(s.sym)}
   catch(e){$('wl-m').className='srm err';$('wl-m').textContent=`${t}: ${errMsg(e)}`}
   finally{$('wl-go').disabled=false}}
-$('wl-f').addEventListener('submit',e=>{e.preventDefault();lookUp($('wl-q').value)});
+$('wl-f').addEventListener('submit',e=>{e.preventDefault();const q=$('wl-q').value.trim(),m=SUG.list;
+  const exact=m.find(x=>x[0]===q.toUpperCase());hideSug();lookUp(exact?exact[0]:(m.length&&!/^[A-Za-z.]{1,5}$/.test(q)?m[0][0]:q))});
+
+/* ---------- search suggestions (tickers.json: [symbol, name, exchange, size rank]) ---------- */
+let TICK=null,tickP=null;const SUG={list:[],i:-1};
+const EXP={N:'NASDAQ',Y:'NYSE',A:'NYSEAMERICAN'};
+function loadTickers(){return tickP||(tickP=fetch('tickers.json').then(r=>r.json()).then(a=>{TICK=a.map(r=>({s:r[0],n:r[1],e:r[2],k:r[3],ns:r[0].split(':').pop(),nl:' '+r[1].toLowerCase().replace(/[^a-z0-9& ]+/g,' ')}));return TICK}).catch(()=>{tickP=null;return null}))}
+function exPrefix(t){if(!TICK||t.includes(':'))return null;const x=TICK.find(z=>z.s===t);return x&&EXP[x.e]?EXP[x.e]+':'+t:null}
+function suggest(q){
+  if(!TICK)return[];q=q.trim();if(!q)return[];const Q=q.toUpperCase(),lq=' '+q.toLowerCase().replace(/[^a-z0-9& ]+/g,' ').trim(),out=[];
+  for(const x of TICK){let sc=0;
+    if(x.ns===Q)sc=1000;else if(x.ns.startsWith(Q))sc=600-x.ns.length*10;
+    else if(lq.length>2&&(x.nl+' ').includes(lq+' '))sc=560;else if(lq.length>2&&x.nl.startsWith(lq))sc=500;else if(lq.length>2&&x.nl.includes(lq))sc=320;else if(lq.length>3&&x.nl.includes(lq.trim()))sc=150;
+    if(sc)out.push([x,sc+x.k*12])}
+  return out.sort((a,b)=>b[1]-a[1]).slice(0,8).map(o=>o[0])}
+function hideSug(){SUG.list=[];SUG.i=-1;$('wl-sg').innerHTML='';$('wl-q').setAttribute('aria-expanded','false')}
+function showSug(){const q=$('wl-q').value,res=suggest(q),on=new Set(stocks().map(x=>x.sym));
+  SUG.list=res.map(x=>[x.s,x]);SUG.i=-1;$('wl-q').setAttribute('aria-expanded',res.length?'true':'false');
+  $('wl-sg').innerHTML=res.map((x,i)=>`<li><button type="button" role="option" data-i="${i}"><b>${esc(x.ns)}</b><span class="nm">${esc(x.n)}</span>${on.has(x.ns)?'<span class="tg">On list</span>':''}</button></li>`).join('')}
+$('wl-q').addEventListener('focus',()=>{loadTickers().then(()=>{if(document.activeElement===$('wl-q')&&$('wl-q').value)showSug()})});
+$('wl-q').addEventListener('input',()=>{$('wl-m').textContent='';if(TICK)showSug();else loadTickers().then(showSug)});
+$('wl-q').addEventListener('keydown',e=>{const n=SUG.list.length;if(!n)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();SUG.i=(SUG.i+(e.key==='ArrowDown'?1:n-1))%n;[...$('wl-sg').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',i===SUG.i))}
+  else if(e.key==='Enter'&&SUG.i>=0){e.preventDefault();const t=SUG.list[SUG.i][0];hideSug();lookUp(t)}
+  else if(e.key==='Escape')hideSug()});
+$('wl-sg').addEventListener('pointerdown',e=>e.preventDefault());
+$('wl-sg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=SUG.list[+b.dataset.i][0];hideSug();$('wl-q').blur();lookUp(t)});
+document.addEventListener('click',e=>{if(!e.target.closest('#wl-f')&&!e.target.closest('#wl-sg'))hideSug()});
 function groupList(){return[...new Set(stocks().map(x=>x.g).filter(Boolean)),'My picks'].filter((g,i,a)=>a.indexOf(g)===i)}
 function renderAct(s){const el=$('d-act');
   if(s.etf&&!s.lookedUp){el.innerHTML='';return}
