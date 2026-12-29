@@ -138,6 +138,20 @@ main{padding-bottom:96px}
 .kv b{display:block;font-size:15px;color:var(--ink)}
 .fig{position:relative;height:150px;margin-top:14px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .h2{font-size:21px;margin:28px 0 4px}
+.lv{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 18px;background:var(--pan)}
+.lv .lh{display:flex;justify-content:space-between;align-items:center;gap:10px}.lv .lh b{font-size:16px}
+.lv .md{font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:6px;border:1px solid var(--line);margin-left:6px;vertical-align:2px}
+.lv .md.live{color:#fff;background:var(--dn);border-color:var(--dn)}
+.lv .sw{height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);font-size:13px;font-weight:600;background:var(--bg)}.lv .sw.on{color:var(--up)}.lv .sw.off{color:var(--dn)}
+.lv .sg{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+.lv .sg .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lv .sg .t b{font-size:17px}
+.lv .sg p{margin:6px 0 0;font-size:13px;color:var(--mut)}
+.lv .ab{display:flex;gap:8px;margin-top:10px}.lv .ab button{flex:1;height:40px;border-radius:10px;font-weight:600;font-size:14px;border:1px solid var(--line)}
+.lv .ab .ok{background:var(--sl);color:#fff;border-color:var(--sl)}.lv .ab .ok.cf{background:var(--up);border-color:var(--up)}
+.lv .kv3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;font-size:12px;color:var(--mut)}.lv .kv3 b{display:block;color:var(--ink);font-size:15px}
+.lv ul{list-style:none;margin:8px 0 0;padding:0;font-size:13px}.lv li{padding:7px 0;border-top:1px solid var(--line)}.lv li:first-child{border-top:0}
+.lv .st{font-size:11px;font-weight:700;text-transform:uppercase;margin-right:6px}.lv .msg{font-size:13px;color:var(--mut);margin-top:8px}.lv .err{color:var(--dn);font-weight:600}
+.lv h3{font-size:13px;margin:14px 0 0;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
 .card .t{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .card .t b{font-size:18px}.card .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;font-size:12px;color:var(--mut)}
@@ -162,6 +176,7 @@ main{padding-bottom:96px}
 </style>
 <section class="view" id="v-paper">
   <div class="seg" role="group" aria-label="Paper book" id="pp-bk" style="margin:4px 0 14px"><button data-b="steady">Steady</button><button data-b="agg">Aggressive</button></div>
+  <div class="lv" id="lv" hidden></div>
   <p class="kick" id="pp-k">Paper portfolio v3.2 &middot; no real money</p>
   <h1 id="pp-h">Loading paper portfolio&hellip;</h1>
   <div class="hero">
@@ -569,6 +584,7 @@ $('pp-bk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function kv(rows){const m={};for(const r of rows||[])if(r[0])m[String(r[0]).trim()]=r[1];return m}
 function renderPaper(){
   const agg=book==='agg',P=agg?{sum:D.asum,pos:D.apos,sig:D.asig,log:D.alog,daily:D.adaily}:{sum:D.sum,pos:D.pos,sig:D.sig,log:D.log,daily:D.daily};
+  try{renderLive(agg)}catch(e){console.error(e)}
   for(const x of $('pp-bk').children)x.setAttribute('aria-pressed',x.dataset.b===book?'true':'false');
   $('pp-k').innerHTML=agg?'Aggressive paper book &middot; no real money':'Steady paper book v3.2 &middot; no real money';
   $('pp-n').textContent=agg?'2':'3';
@@ -622,6 +638,52 @@ function renderPaper(){
     $('pp-log').innerHTML=rows.length?rows.map(r=>{const a=String(r[2]||'');const c=/buy/i.test(a)?'up':/sell/i.test(a)?'dn':'mut';
       return`<li><span class="a ${c}">${esc(a)}</span><span>${r[1]&&r[1]!=='-'?`<button class="lk" data-s="${esc(String(r[1]).toUpperCase())}">${esc(r[1])}</button>`:''} ${r[3]?`<span class="num">${esc(r[3])}</span>`:''} <span class="mut num">${esc(r[0])}</span><br><span class="r">${esc(r[6]||'')}</span></span></li>`}).join(''):`<li class="mut" style="display:block">No trades yet.${agg?'':''}</li>`;}
 }
+
+
+/* ---------- real-money trading (Alpaca bot on Mike's PC; Claude suggests, Mike approves) ---------- */
+let lvConfirm=null,lvBusy=false,lvMsg='';
+async function lvCall(params){const u=feedUrl();if(!u)throw new Error('nolink');
+  const r=await fetch(u+(u.includes('?')?'&':'?')+new URLSearchParams(params)+'&t='+Date.now(),{cache:'no-store',redirect:'follow'});return r.json()}
+function renderLive(agg){const el=$('lv');if(!el)return;
+  const rows=(D.live||[]).slice(1).filter(r=>r[0]),ac=D.lacct||[];
+  if(!agg||(!rows.length&&!(ac[1]&&ac[1][0]))){el.hidden=true;return}
+  el.hidden=false;
+  const h=ac[1]||[],mode=String(h[1]||'').toLowerCase(),on=D.liveon!==false;
+  const upd=String(h[0]||''),fresh=upd&&(Date.now()-new Date(upd.replace(' ','T')+':00-08:00').getTime()<20*60e3);
+  const pend=rows.filter(r=>r[8]==='pending'),hist=rows.filter(r=>r[8]&&r[8]!=='pending').reverse().slice(0,10);
+  const pos=ac.slice(3).filter(r=>r[0]);
+  const pc=v=>{const n=num(v);return n==null?'–':(n*100).toFixed(0)+'%'};
+  const stc=s=>/filled|approved|placed/.test(s)?'up':/failed|expired|canceled/.test(s)?'dn':'mut';
+  let x=`<div class="lh"><div><b>Real-money trading</b>${mode?`<span class="md ${mode==='live'?'live':''}">${mode==='live'?'LIVE':'PAPER'}</span>`:''}</div>
+    <button class="sw ${on?'on':'off'}" id="lv-sw" aria-pressed="${on}">Trading ${on?'ON':'OFF'}</button></div>`;
+  x+=`<div class="msg">${!upd?'Your bot hasn\u2019t checked in yet. Run the GrimTrader setup on your PC to connect it.':`Bot last checked in ${esc(upd)} PT${fresh?'':' <span class="err">(more than 20 min ago; is the PC on?)</span>'}${h[7]?' &middot; '+esc(h[7]):''}`}</div>`;
+  if(lvMsg)x+=`<div class="msg err">${esc(lvMsg)}</div>`;
+  x+=`<h3>Suggestions to approve</h3>`;
+  x+=pend.length?pend.map(r=>{const id=esc(r[0]),buy=/buy/i.test(r[3]),cf=lvConfirm===r[0];
+    return`<div class="sg"><div class="t"><span><span class="st ${buy?'up':'dn'}">${esc(r[3])}</span><button class="lk" data-s="${esc(String(r[2]).toUpperCase())}" style="font-size:17px;font-weight:700">${esc(r[2])}</button></span>
+      <span class="mut num" style="font-size:12px">${esc(r[1])} PT</span></div>
+      <div class="kv3">${buy?`<div>Size<b class="num">${pc(r[4])} of account</b></div><div>Near<b class="num">${num(r[5])!=null?usd(num(r[5])):'–'}</b></div><div>Trailing stop<b class="num">${pc(r[6])}</b></div>`:`<div>Sell<b>whole position</b></div><div>Near<b class="num">${num(r[5])!=null?usd(num(r[5])):'–'}</b></div><div></div>`}</div>
+      ${r[7]?`<p>${esc(r[7])}</p>`:''}
+      <div class="ab"><button class="ok${cf?' cf':''}" data-a="approve" data-id="${id}"${lvBusy?' disabled':''}>${cf?'Tap again to confirm':'Approve'}</button><button data-a="skip" data-id="${id}"${lvBusy?' disabled':''}>Skip</button></div></div>`}).join('')
+    :'<div class="msg">Nothing waiting. New suggestions come from the aggressive book\u2019s last check of the day.</div>';
+  if(upd&&h[2]){x+=`<h3>Account</h3><div class="kv3"><div>Value<b class="num">${usd(num(h[2]))}</b></div><div>Cash<b class="num">${usd(num(h[3]))}</b></div><div>Today<b class="num ${cls(num(h[4]))}">${usd(num(h[4]))}</b></div></div>`;
+    x+=pos.length?`<ul>${pos.map(p=>`<li><button class="lk" data-s="${esc(String(p[0]).toUpperCase())}">${esc(p[0])}</button> <span class="num">${esc(p[1])} sh &middot; ${usd(num(p[4]))}</span> <span class="num ${cls(num(p[5]))}">${(()=>{const n=num(p[5]);return n==null?'':(n>=0?'+':'\u2212')+Math.abs(n).toFixed(1)+'%'})()}</span><span class="mut num" style="display:block;font-size:12px">Avg ${usd(num(p[2]))} &middot; now ${usd(num(p[3]))}${num(p[6])&&num(p[7])?` &middot; stop near ${usd(num(p[6])*(1-num(p[7])))}`:''}</span></li>`).join('')}</ul>`:'<div class="msg">No holdings.</div>';}
+  if(hist.length)x+=`<h3>History</h3><ul>${hist.map(r=>`<li><span class="st ${stc(r[8])}">${esc(r[8])}</span>${esc(r[3])} <button class="lk" data-s="${esc(String(r[2]).toUpperCase())}">${esc(r[2])}</button>${r[12]?` <span class="num">${esc(r[13]||'')} sh @ ${usd(num(r[12]))}</span>`:''} <span class="mut num" style="font-size:12px">${esc(r[11]||r[9]||r[1])}</span>${r[14]?`<span class="mut" style="display:block;font-size:12px">${esc(r[14])}</span>`:''}${/^B/.test(r[0])&&r[7]?`<span class="mut" style="display:block;font-size:12px">${esc(r[7])}</span>`:''}</li>`).join('')}</ul>`;
+  x+=`<div class="msg" style="font-size:12px">Claude suggests; nothing trades until you approve. Your bot places approved orders after 6:45 AM PT and applies the trailing stop you approved with each buy.</div>`;
+  el.innerHTML=x;}
+$('v-paper').addEventListener('click',async e=>{
+  const b=e.target.closest('#lv button[data-a],#lv-sw');if(!b||lvBusy)return;
+  if(b.id==='lv-sw'){const want=D.liveon===false;lvBusy=true;b.textContent='…';
+    try{const j=await lvCall({action:'trading',on:want?'1':'0'});if(j.ok){D.liveon=j.on;lvMsg=''}else lvMsg='Could not change the switch: '+(j.error||'error')}catch(err){lvMsg='Could not reach the feed.'}
+    lvBusy=false;renderPaper();return}
+  const id=b.dataset.id,a=b.dataset.a;
+  if(a==='approve'&&lvConfirm!==id){lvConfirm=id;renderPaper();setTimeout(()=>{if(lvConfirm===id){lvConfirm=null;renderPaper()}},6000);return}
+  lvConfirm=null;lvBusy=true;renderPaper();
+  try{const j=await lvCall({action:'decide',id,d:a});
+    if(j.ok){const r=(D.live||[]).find(r=>r[0]===id);if(r){r[8]=j.status;r[9]=j.decided||''}lvMsg=''}
+    else lvMsg=j.error==='expired'?'That suggestion expired (older than 36 hours).':/^already/.test(j.error||'')?'That suggestion was '+j.error.replace('already ','')+' already.':'Could not save: '+(j.error||'error')}
+  catch(err){lvMsg='Could not reach the feed. Nothing was approved.'}
+  lvBusy=false;renderPaper();refresh(false)});
 
 /* ---------- portfolio history ---------- */
 function bookData(b){return b==='agg'?{sum:D.asum,pos:D.apos,log:D.alog,name:'Aggressive paper book'}:{sum:D.sum,pos:D.pos,log:D.log,name:'Steady paper book (v3.2)'}}
@@ -885,7 +947,7 @@ const FEED='sd-feed';
 const feedUrl=()=>{try{return localStorage.getItem(FEED)||''}catch(e){return''}};
 let busy=false,lastW=0;
 const BAD=/^#(ERROR!|N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!)/;
-function apply(j){if(!j||!j.ok||!j.data)return;for(const[k,v]of Object.entries(j.data))if(Array.isArray(v))D[k]=v.map(r=>Array.isArray(r)?r.map(c=>BAD.test(String(c))?'':c):r);
+function apply(j){if(!j||!j.ok||!j.data)return;if('liveon'in j.data)D.liveon=j.data.liveon;for(const[k,v]of Object.entries(j.data))if(Array.isArray(v))D[k]=v.map(r=>Array.isArray(r)?r.map(c=>BAD.test(String(c))?'':c):r);
   stored=Math.max(stored,new Date(j.at).getTime()||Date.now());render()}
 async function pull(part,url){url=url||feedUrl();if(!url)throw new Error('nolink');
   const r=await fetch(url+(url.includes('?')?'&':'?')+'part='+part+'&t='+Date.now(),{cache:'no-store',redirect:'follow'});
